@@ -1,12 +1,15 @@
 package com.azur.skyblocktileman.client.tileman.ui.profile;
 
-import com.azur.skyblocktileman.SkyblockTileman;
 import com.azur.skyblocktileman.client.tileman.TilemanState;
 import com.azur.skyblocktileman.client.tileman.dungeon.DungeonData;
 import com.azur.skyblocktileman.client.tileman.dungeon.DungeonFloor;
 import com.azur.skyblocktileman.client.tileman.milestone.MilestoneData;
 import com.azur.skyblocktileman.client.tileman.slayer.SlayerData;
 import com.azur.skyblocktileman.client.tileman.ui.Fmt;
+import com.azur.skyblocktileman.client.tileman.ui.Theme;
+import com.azur.skyblocktileman.client.tileman.ui.TilemanChestScreen;
+import com.azur.skyblocktileman.client.tileman.ui.TilemanHubScreen;
+import com.azur.skyblocktileman.client.tileman.ui.TilemanItem;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -16,20 +19,14 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-// Lifetime profile stats as a retro handheld device: identity screen on top,
-// stat readout below, page tabs on the right. Not a chest screen: custom surface,
-// see UI-DESIGN.md section 11b.
-public class ProfileScreen extends Screen {
+// Lifetime profile stats as a chest menu: custom identity band across the top
+// row, page tabs, stat items, and the vanilla inventory below. See UI-DESIGN 11b.
+public class ProfileScreen extends TilemanChestScreen {
 
     public enum Page {
         PROFILE(Items.PLAYER_HEAD, "Profile"),
@@ -46,29 +43,12 @@ public class ProfileScreen extends Screen {
         }
     }
 
-    private static final Identifier DEVICE = SkyblockTileman.id(
-        "textures/gui/profile/device.png"
-    );
-    private static final Identifier ICON_TOKENS = SkyblockTileman.id(
-        "textures/hud/tokens.png"
-    );
-    private static final Identifier ICON_UNLOCKED = SkyblockTileman.id(
-        "textures/hud/unlocked.png"
-    );
-    private static final Identifier ICON_RULE_BROKEN = SkyblockTileman.id(
-        "textures/hud/rule_broken.png"
-    );
-
-    // Theme roles as raw colors, for direct draws outside chest items
-    private static final int WHITE = 0xFFFFFF;
-    private static final int GRAY = 0xAAAAAA;
-    private static final int GREEN = 0x55FF55;
-    private static final int RED = 0xFF5555;
-    private static final int GOLD = 0xFFAA00;
-    private static final int TAB_SELECTED = 0x7CC4FF;
+    private static final int BAND_COLOR = 0x3A3A3A;
+    private static final int BAND_EDGE = 0x171717;
+    private static final int BAND_LIGHT = 0x5A5A5A;
+    private static final int CONTENT_COLS = 7;
 
     private Page page = Page.PROFILE;
-    private Runnable returnTo;
 
     public static void open(Runnable back) {
         Minecraft client = Minecraft.getInstance();
@@ -77,31 +57,65 @@ public class ProfileScreen extends Screen {
         }
         client.schedule(() -> {
             ProfileScreen screen = new ProfileScreen();
-            screen.returnTo = back;
+            screen.setReturnTo(back);
+            screen.loadView();
             client.gui.setScreen(screen);
         });
     }
 
     private ProfileScreen() {
-        super(Component.literal("Tileman Profile"));
+        super(6, Component.literal("Tileman Profile"));
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
+    protected void refresh() {
+        loadView();
     }
 
-    @Override
-    public void onClose() {
-        if (returnTo != null) {
-            Runnable target = returnTo;
-            returnTo = null;
-            target.run();
-            return;
+    private void loadView() {
+        buildFrame();
+        addBack(TilemanHubScreen::open);
+        addClose();
+
+        Page[] pages = Page.values();
+        for (int i = 0; i < pages.length; i++) {
+            Page chosen = pages[i];
+            int slotId = slot(1, 2 + i);
+            TilemanItem tab = TilemanItem.of(chosen.icon).name(
+                Theme.NAME + chosen.label
+            );
+            if (chosen == page) {
+                tab.glint();
+            }
+            setItem(slotId, tab.build());
+            onClick(slotId, () -> {
+                if (chosen != page) {
+                    page = chosen;
+                    playNav();
+                    loadView();
+                }
+            });
         }
-        super.onClose();
+        setItem(
+            slot(1, 6),
+            TilemanItem.of(Items.PAPER)
+                .name(Theme.NAME + page.label)
+                .blank()
+                .desc("Current page")
+                .build()
+        );
+
+        List<StatLine> lines = linesFor(page);
+        for (int i = 0; i < lines.size(); i++) {
+            StatLine line = lines.get(i);
+            setItem(
+                slot(2 + i / CONTENT_COLS, 1 + (i % CONTENT_COLS)),
+                statItem(line)
+            );
+        }
     }
 
+    // the identity band is drawn over row 0 panes: bevelled plate plus name
     @Override
     public void extractRenderState(
         GuiGraphicsExtractor graphics,
@@ -109,212 +123,100 @@ public class ProfileScreen extends Screen {
         int mouseY,
         float partialTick
     ) {
-        int[] origin = deviceOrigin();
-        int dx = origin[0];
-        int dy = origin[1];
-
-        graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
-            DEVICE,
-            dx,
-            dy,
-            0,
-            0,
-            ProfileLayout.DEVICE_W,
-            ProfileLayout.DEVICE_H,
-            ProfileLayout.DEVICE_W,
-            ProfileLayout.DEVICE_H
-        );
-
-        renderHeader(graphics, dx, dy);
-        renderIdentity(graphics, dx, dy);
-        renderTabs(graphics, dx, dy);
-        renderContent(graphics, dx, dy);
-        renderClose(graphics, dx, dy);
-    }
-
-    private int[] deviceOrigin() {
-        return new int[] {
-            (width - ProfileLayout.DEVICE_W) / 2,
-            (height - ProfileLayout.DEVICE_H) / 2,
-        };
-    }
-
-    private void renderHeader(GuiGraphicsExtractor graphics, int dx, int dy) {
-        String title = "Tileman Profile - " + page.label;
-        int textX = dx + (ProfileLayout.DEVICE_W - font.width(title)) / 2;
-        graphics.text(font, Component.literal(title), textX, dy + 5, WHITE);
-    }
-
-    private void renderIdentity(GuiGraphicsExtractor graphics, int dx, int dy) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        int x0 = leftPos + 18;
+        int x1 = leftPos + 9 * 18 - 18;
+        int y0 = topPos + 2;
+        int y1 = topPos + 16;
+        graphics.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, BAND_EDGE);
+        graphics.fill(x0, y0, x1, y1, BAND_COLOR);
+        graphics.fill(x0, y0, x1, y0 + 1, BAND_LIGHT);
         String name = minecraft.getGameProfile().name();
-        String bannerText = truncateToWidth(name, ProfileLayout.BANNER_W - 8);
-        int textX =
-            dx +
-            ProfileLayout.BANNER_X +
-            (ProfileLayout.BANNER_W - font.width(bannerText)) / 2;
         graphics.text(
             font,
-            Component.literal(bannerText),
-            textX,
-            dy + ProfileLayout.BANNER_Y + 4,
-            WHITE
-        );
-
-        TilemanState state = TilemanState.getInstance();
-        drawStatus(
-            graphics,
-            dx,
-            dy,
-            0,
-            ICON_TOKENS,
-            count(state.getTokens()),
-            GOLD
-        );
-        drawStatus(
-            graphics,
-            dx,
-            dy,
-            1,
-            ICON_UNLOCKED,
-            count(state.getTotalUnlockedBlocks()),
-            GREEN
-        );
-        drawStatus(
-            graphics,
-            dx,
-            dy,
-            2,
-            ICON_RULE_BROKEN,
-            count(state.getRuleBreaks()),
-            RED
+            Component.literal(name),
+            x0 + (x1 - x0 - font.width(name)) / 2,
+            y0 + 4,
+            0xFFFFFF
         );
     }
 
-    private void drawStatus(
-        GuiGraphicsExtractor graphics,
-        int dx,
-        int dy,
-        int index,
-        Identifier icon,
+    private record StatLine(
+        Item icon,
+        String label,
         String value,
-        int color
-    ) {
-        int x = dx + ProfileLayout.STATUS_ICON_XS[index];
-        int y = dy + ProfileLayout.STATUS_ICON_Y;
-        graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
-            icon,
-            x,
-            y,
-            0,
-            0,
-            16,
-            16,
-            16,
-            16
-        );
-        graphics.text(
-            font,
-            Component.literal(value),
-            x + ProfileLayout.STATUS_VALUE_OFFSET,
-            y + 4,
-            color
-        );
-    }
+        String color
+    ) {}
 
-    private void renderTabs(GuiGraphicsExtractor graphics, int dx, int dy) {
-        Page[] pages = Page.values();
-        for (int i = 0; i < pages.length; i++) {
-            int x = dx + ProfileLayout.TAB_X;
-            int y = dy + ProfileLayout.TAB_YS[i];
-            if (pages[i] == page) {
-                graphics.outline(
-                    x - 1,
-                    y - 1,
-                    x + ProfileLayout.TAB_SIZE + 1,
-                    y + ProfileLayout.TAB_SIZE + 1,
-                    TAB_SELECTED
-                );
-            }
-            graphics.item(new ItemStack(pages[i].icon), x + 2, y + 2);
+    private static ItemStack statItem(StatLine line) {
+        TilemanItem item = TilemanItem.of(line.icon)
+            .name(Theme.NAME + line.label)
+            .blank();
+        switch (line.color) {
+            case "gold" -> item.value(line.value);
+            case "green" -> item.good(line.value);
+            case "red" -> item.bad(line.value);
+            default -> item.line(Theme.NAME + line.value);
         }
+        return item.build();
     }
 
-    private void renderClose(GuiGraphicsExtractor graphics, int dx, int dy) {
-        graphics.text(
-            font,
-            Component.literal("X"),
-            dx + ProfileLayout.CLOSE_X + ProfileLayout.CLOSE_W / 2 - 2,
-            dy + ProfileLayout.CLOSE_Y + ProfileLayout.CLOSE_H / 2 - 4,
-            RED
-        );
-    }
-
-    private void renderContent(GuiGraphicsExtractor graphics, int dx, int dy) {
-        int y = dy + ProfileLayout.CONTENT_Y;
-        for (String[] line : linesFor(page)) {
-            graphics.text(
-                font,
-                Component.literal(line[0]),
-                dx + ProfileLayout.CONTENT_X,
-                y,
-                GRAY
-            );
-            int valueColor = switch (line[2]) {
-                case "gold" -> GOLD;
-                case "green" -> GREEN;
-                case "red" -> RED;
-                default -> WHITE;
-            };
-            int valueX = dx + ProfileLayout.CONTENT_RIGHT - font.width(line[1]);
-            graphics.text(
-                font,
-                Component.literal(line[1]),
-                valueX,
-                y,
-                valueColor
-            );
-            y += ProfileLayout.LINE_HEIGHT;
-        }
-    }
-
-    // each line: label, value, color role name
-    private List<String[]> linesFor(Page page) {
-        List<String[]> lines = new ArrayList<>();
+    private List<StatLine> linesFor(Page page) {
+        List<StatLine> lines = new ArrayList<>();
         TilemanState state = TilemanState.getInstance();
         switch (page) {
             case PROFILE -> {
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.STONE_BRICKS,
                         "Tiles unlocked",
                         count(state.getTotalUnlockedBlocks()),
                         "white"
                     )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.GOLD_INGOT,
                         "Tokens earned",
                         count(state.getTokensEarned()),
                         "gold"
                     )
                 );
                 lines.add(
-                    line("Tokens spent", count(state.getTokensSpent()), "white")
+                    new StatLine(
+                        Items.TRIPWIRE_HOOK,
+                        "Tokens spent",
+                        count(state.getTokensSpent()),
+                        "white"
+                    )
                 );
-                lines.add(line("Balance", count(state.getTokens()), "green"));
                 lines.add(
-                    line("Rule breaks", count(state.getRuleBreaks()), "red")
+                    new StatLine(
+                        Items.GOLD_NUGGET,
+                        "Balance",
+                        count(state.getTokens()),
+                        "green"
+                    )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.BARRIER,
+                        "Rule breaks",
+                        count(state.getRuleBreaks()),
+                        "red"
+                    )
+                );
+                lines.add(
+                    new StatLine(
+                        Items.MAP,
                         "Islands explored",
                         count(state.getExploredIslandCount()),
                         "white"
                     )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.CLOCK,
                         "Tileman since",
                         installDate(state.getFirstInstallMs()),
                         "white"
@@ -322,19 +224,28 @@ public class ProfileScreen extends Screen {
                 );
             }
             case SKILLS -> {
-                for (String skill : new String[] {
+                Item[] icons = {
+                    Items.DIAMOND_SWORD,
+                    Items.DIAMOND_PICKAXE,
+                    Items.DIAMOND_AXE,
+                    Items.DIAMOND_HOE,
+                    Items.FISHING_ROD,
+                };
+                String[] skills = {
                     "Combat",
                     "Mining",
                     "Foraging",
                     "Farming",
                     "Fishing",
-                }) {
-                    long xp = state.getSkillXp(skill);
+                };
+                for (int i = 0; i < skills.length; i++) {
+                    long xp = state.getSkillXp(skills[i]);
                     lines.add(
-                        line(
-                            skill,
+                        new StatLine(
+                            icons[i],
+                            skills[i],
                             "Lv " +
-                                state.getSkillLevel(skill) +
+                                state.getSkillLevel(skills[i]) +
                                 " - " +
                                 Fmt.xp(xp) +
                                 " XP",
@@ -346,7 +257,8 @@ public class ProfileScreen extends Screen {
             case COMBAT -> {
                 DungeonData dungeons = state.getDungeonData();
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.WITHER_SKELETON_SKULL,
                         "Normal floors",
                         floors(
                             dungeons.getUnlockedNormalFloorCount(),
@@ -356,7 +268,8 @@ public class ProfileScreen extends Screen {
                     )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.WITHER_SKELETON_SKULL,
                         "Master floors",
                         floors(
                             dungeons.getUnlockedMasterModeFloorCount(),
@@ -366,7 +279,8 @@ public class ProfileScreen extends Screen {
                     )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.DIAMOND,
                         "Dungeon completions",
                         count(dungeons.getTotalCompletions()),
                         "white"
@@ -374,21 +288,24 @@ public class ProfileScreen extends Screen {
                 );
                 SlayerData slayers = state.getSlayerData();
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.IRON_SWORD,
                         "Slayer kills",
                         count(slayers.getTotalCompletions()),
                         "white"
                     )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.NETHER_STAR,
                         "T4+ slayer kills",
                         count(slayers.getTotalT4PlusKills()),
                         "white"
                     )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.BOOK,
                         "Best flawless streak",
                         count(slayers.getBestFlawlessStreak()),
                         "green"
@@ -398,28 +315,32 @@ public class ProfileScreen extends Screen {
             case AWARDS -> {
                 MilestoneData milestones = state.getMilestones();
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.BOOK,
                         "Milestones completed",
                         count(milestones.getCompletedMilestoneCount()),
                         "green"
                     )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.GOLD_INGOT,
                         "Tokens from milestones",
                         count(milestones.getTotalTokensFromMilestones()),
                         "gold"
                     )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.EMERALD,
                         "Spent in shop",
                         count(milestones.getTotalShopSpent()),
                         "white"
                     )
                 );
                 lines.add(
-                    line(
+                    new StatLine(
+                        Items.NETHER_STAR,
                         "Flawless T4+ slayers",
                         count(state.getSlayerData().getTotalFlawlessT4Plus()),
                         "green"
@@ -428,10 +349,6 @@ public class ProfileScreen extends Screen {
             }
         }
         return lines;
-    }
-
-    private static String[] line(String label, String value, String color) {
-        return new String[] { label, value, color };
     }
 
     private static String floors(int unlocked, int total) {
@@ -450,66 +367,5 @@ public class ProfileScreen extends Screen {
             .atZone(ZoneId.systemDefault())
             .toLocalDate();
         return DateTimeFormatter.ISO_LOCAL_DATE.format(date);
-    }
-
-    private String truncateToWidth(String text, int maxWidth) {
-        while (font.width(text) > maxWidth && text.length() > 1) {
-            text = text.substring(0, text.length() - 1);
-        }
-        return font.width(text) > maxWidth ? text + ".." : text;
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != 0) {
-            return super.mouseClicked(event, doubleClick);
-        }
-        int[] origin = deviceOrigin();
-        int lx = (int) event.x() - origin[0];
-        int ly = (int) event.y() - origin[1];
-
-        Page[] pages = Page.values();
-        for (int i = 0; i < pages.length; i++) {
-            if (
-                ProfileLayout.contains(
-                    lx,
-                    ly,
-                    ProfileLayout.TAB_X,
-                    ProfileLayout.TAB_YS[i],
-                    ProfileLayout.TAB_SIZE,
-                    ProfileLayout.TAB_SIZE
-                )
-            ) {
-                if (pages[i] != page) {
-                    page = pages[i];
-                    playNav();
-                }
-                return true;
-            }
-        }
-        if (
-            ProfileLayout.contains(
-                lx,
-                ly,
-                ProfileLayout.CLOSE_X,
-                ProfileLayout.CLOSE_Y,
-                ProfileLayout.CLOSE_W,
-                ProfileLayout.CLOSE_H
-            )
-        ) {
-            onClose();
-            return true;
-        }
-        return super.mouseClicked(event, doubleClick);
-    }
-
-    private void playNav() {
-        if (minecraft.player != null) {
-            minecraft.player.playSound(
-                SoundEvents.UI_BUTTON_CLICK.value(),
-                1.0f,
-                1.0f
-            );
-        }
     }
 }

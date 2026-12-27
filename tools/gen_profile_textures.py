@@ -13,7 +13,9 @@ from PIL import Image
 OUT = "src/main/resources/assets/skyblocktileman/textures/gui/profile"
 
 PANEL_W, PANEL_H = 126, 50
+STATS_W, STATS_H = 200, 64
 BTN = 18
+SLOT = 18
 ICON = 9
 
 # --- palette ---
@@ -40,15 +42,28 @@ def rect(px, x0, y0, x1, y1, color):
             px[x, y] = color
 
 
-def panel():
-    img = Image.new("RGBA", (PANEL_W, PANEL_H), CLEAR)
+def panel(w, h):
+    img = Image.new("RGBA", (w, h), CLEAR)
     px = img.load()
-    rect(px, 0, 0, PANEL_W, PANEL_H, PANEL_EDGE)
-    rect(px, 1, 1, PANEL_W - 1, PANEL_H - 1, PANEL_FILL)
-    rect(px, 1, 1, PANEL_W - 1, 2, PANEL_LIGHT)
-    rect(px, 1, 1, 2, PANEL_H - 1, PANEL_LIGHT)
-    rect(px, 1, PANEL_H - 2, PANEL_W - 1, PANEL_H - 1, PANEL_DARK)
-    rect(px, PANEL_W - 2, 1, PANEL_W - 1, PANEL_H - 1, PANEL_DARK)
+    rect(px, 0, 0, w, h, PANEL_EDGE)
+    rect(px, 1, 1, w - 1, h - 1, PANEL_FILL)
+    rect(px, 1, 1, w - 1, 2, PANEL_LIGHT)
+    rect(px, 1, 1, 2, h - 1, PANEL_LIGHT)
+    rect(px, 1, h - 2, w - 1, h - 1, PANEL_DARK)
+    rect(px, w - 2, 1, w - 1, h - 1, PANEL_DARK)
+    return img
+
+
+def slot():
+    # recessed empty inventory cell: dark top-left bevel, light bottom-right
+    img = Image.new("RGBA", (SLOT, SLOT), CLEAR)
+    px = img.load()
+    rect(px, 0, 0, SLOT, SLOT, BTN_EDGE)
+    rect(px, 1, 1, SLOT - 1, SLOT - 1, (139, 139, 139, 255))
+    rect(px, 1, 1, SLOT - 1, 2, (85, 85, 85, 255))
+    rect(px, 1, 1, 2, SLOT - 1, (85, 85, 85, 255))
+    rect(px, 1, SLOT - 2, SLOT - 1, SLOT - 1, (198, 198, 198, 255))
+    rect(px, SLOT - 2, 1, SLOT - 1, SLOT - 1, (198, 198, 198, 255))
     return img
 
 
@@ -125,7 +140,9 @@ def glyph(name):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    panel().save(os.path.join(OUT, "panel.png"))
+    panel(PANEL_W, PANEL_H).save(os.path.join(OUT, "panel.png"))
+    panel(STATS_W, STATS_H).save(os.path.join(OUT, "stats_panel.png"))
+    slot().save(os.path.join(OUT, "slot.png"))
     button(False).save(os.path.join(OUT, "btn.png"))
     button(True).save(os.path.join(OUT, "btn_sel.png"))
     for name in GLYPHS:

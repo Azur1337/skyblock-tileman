@@ -35,6 +35,23 @@ public class SlayerData {
         return stats.computeIfAbsent(boss.name(), k -> new SlayerStats());
     }
 
+    // totals across all bosses, for the profile view
+    public int getTotalCompletions() {
+        int total = 0;
+        for (SlayerStats bossStats : stats.values()) {
+            total += bossStats.totalCompletions;
+        }
+        return total;
+    }
+
+    public int getTotalT4PlusKills() {
+        int total = 0;
+        for (SlayerStats bossStats : stats.values()) {
+            total += bossStats.t4PlusKills;
+        }
+        return total;
+    }
+
     public int getCurrentFlawlessStreak() {
         return currentFlawlessStreak;
     }

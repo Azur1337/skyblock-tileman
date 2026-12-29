@@ -10,6 +10,8 @@ public class TilemanSaveData {
     private String lastActiveProfileId = "unknown";
     private String lastActiveIsland = "unknown";
     private long firstInstallMs = System.currentTimeMillis();
+    // 0 means written before save versioning existed
+    private int saveVersion = 0;
 
     public Map<String, ProfileData> getProfiles() {
         return profiles;
@@ -25,6 +27,14 @@ public class TilemanSaveData {
 
     public void setFirstInstallMs(long firstInstallMs) {
         this.firstInstallMs = firstInstallMs;
+    }
+
+    public int getSaveVersion() {
+        return saveVersion;
+    }
+
+    public void setSaveVersion(int saveVersion) {
+        this.saveVersion = saveVersion;
     }
 
     public String getLastActiveProfileId() {

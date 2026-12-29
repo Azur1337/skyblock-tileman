@@ -135,6 +135,20 @@ public final class SkillXpParser {
         return 0;
     }
 
+    public static long cumulativeXpAt(int level) {
+        return CUMULATIVE_XP[
+            Math.max(0, Math.min(level, CUMULATIVE_XP.length - 1))
+        ];
+    }
+
+    public static int maxLevel(String skill) {
+        return SKILL_MAX_LEVELS.getOrDefault(skill, DEFAULT_MAX_SKILL_LEVEL);
+    }
+
+    public static Set<String> tokenSkills() {
+        return TOKEN_SKILLS;
+    }
+
     public static void parse(String text) {
         if (!TilemanState.getInstance().isTilemanActive()) {
             return;

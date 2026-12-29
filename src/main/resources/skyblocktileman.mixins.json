@@ -3,7 +3,13 @@
   "package": "com.azur.skyblocktileman.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["DungeonMenuMixin"],
-  "client": ["TilemanMouseGrabMixin"],
+  "client": [
+    "TilemanMouseGrabMixin",
+    "AbstractRecipeBookScreenAccessor",
+    "ContainerScreenLayoutAccessor",
+    "AbstractContainerScreenBannerMixin",
+    "InventoryScreenBannerMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },

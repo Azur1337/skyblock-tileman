@@ -7,17 +7,16 @@ import net.minecraft.resources.Identifier;
 // tools/gen_profile_textures.py; change both together.
 public final class ProfileLayout {
 
-    public static final int PANEL_W = 126;
+    // outer chassis: frame 176x174, tab overlaps its top edge by 7
+    public static final int FRAME_W = 176;
+    public static final int FRAME_H = 174;
+    public static final int PANEL_W = 160;
     public static final int PANEL_H = 50;
-    public static final int STATS_W = 200;
+    public static final int STATS_W = 160;
     public static final int STATS_H = 64;
     public static final int BTN = 18;
     public static final int SLOT = 18;
-    public static final int ICON = 9;
-
-    // whole-device stack height: title 14 + panel 50 + buttons 18 + stats 64 +
-    // inventory 72 plus gaps
-    public static final int STACK_H = 234;
+    public static final int ICON = 12;
 
     public static final Identifier PANEL = SkyblockTileman.id(
         "textures/gui/profile/panel.png"

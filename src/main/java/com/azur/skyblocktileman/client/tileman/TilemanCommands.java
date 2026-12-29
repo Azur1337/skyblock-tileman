@@ -7,7 +7,7 @@ import com.azur.skyblocktileman.client.tileman.dungeon.DungeonTracker;
 import com.azur.skyblocktileman.client.tileman.milestone.MilestoneScreen;
 import com.azur.skyblocktileman.client.tileman.shop.TilemanShopScreen;
 import com.azur.skyblocktileman.client.tileman.ui.TilemanHubScreen;
-import com.azur.skyblocktileman.client.tileman.ui.profile.ProfileScreen;
+import com.azur.skyblocktileman.client.tileman.ui.profile.ProfileBanner;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -418,7 +418,7 @@ public final class TilemanCommands {
     }
 
     private static int openProfile() {
-        ProfileScreen.open(TilemanHubScreen::open);
+        ProfileBanner.openWithInventory();
         return 1;
     }
 

@@ -11,7 +11,9 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -421,6 +423,24 @@ public final class TilemanState {
     public int getSkillLevel(String skill) {
         long xp = getSkillXp(skill);
         return xpToLevel(xp);
+    }
+
+    // base token skills plus anything else the profile has tracked XP for
+    public List<String> getProfileSkills() {
+        Set<String> names = new TreeSet<>(SkillXpParser.tokenSkills());
+        names.addAll(activeProfile().getTrackedSkills());
+        return List.copyOf(names);
+    }
+
+    public void rememberProfileCreatedAt(long ms) {
+        if (ms > 0) {
+            activeProfile().setCreatedAtMs(ms);
+            save();
+        }
+    }
+
+    public long getProfileCreatedAtMs() {
+        return activeProfile().getCreatedAtMs();
     }
 
     public static int xpToLevel(long xp) {

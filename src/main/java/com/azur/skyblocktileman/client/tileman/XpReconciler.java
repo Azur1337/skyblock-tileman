@@ -26,6 +26,9 @@ public final class XpReconciler {
         }
 
         TilemanState state = TilemanState.getInstance();
+        // every profiles payload carries the creation date; keep it stored so
+        // the banner can tell old profiles apart without waiting for a prompt
+        state.rememberProfileCreatedAt(result.createdAtMs());
 
         // undecided or declined profiles only anchor the stored totals; nothing is awarded
         if (!Boolean.TRUE.equals(state.getTilemanMode())) {

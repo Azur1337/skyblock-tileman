@@ -5,7 +5,7 @@ import com.azur.skyblocktileman.client.tileman.TilemanState;
 import com.azur.skyblocktileman.client.tileman.dungeon.DungeonProgressScreen;
 import com.azur.skyblocktileman.client.tileman.milestone.MilestoneScreen;
 import com.azur.skyblocktileman.client.tileman.shop.TilemanShopScreen;
-import com.azur.skyblocktileman.client.tileman.ui.profile.ProfileScreen;
+import com.azur.skyblocktileman.client.tileman.ui.profile.ProfileBanner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -52,7 +52,7 @@ public class TilemanHubScreen extends TilemanChestScreen {
             Items.PLAYER_HEAD,
             "Profile",
             "Lifetime stats for this profile",
-            () -> ProfileScreen.open(TilemanHubScreen::open)
+            () -> ProfileBanner.openWithInventory()
         );
         addButton(
             slot(2, 3),

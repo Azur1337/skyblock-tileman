@@ -12,11 +12,10 @@ from PIL import Image
 
 OUT = "src/main/resources/assets/skyblocktileman/textures/gui/profile"
 
-PANEL_W, PANEL_H = 126, 50
-STATS_W, STATS_H = 200, 64
+PANEL_W, PANEL_H = 160, 50
+STATS_W, STATS_H = 160, 64
 BTN = 18
 SLOT = 18
-ICON = 9
 
 # --- palette ---
 PANEL_FILL = (43, 43, 43, 255)
@@ -32,7 +31,6 @@ BTN_EDGE = (30, 30, 30, 255)
 SEL_FACE = (198, 198, 198, 255)
 SEL_LIGHT = (255, 255, 255, 255)
 
-GLYPH = (74, 74, 74, 255)
 CLEAR = (0, 0, 0, 0)
 
 
@@ -79,65 +77,6 @@ def button(selected):
     return img
 
 
-# 9x9 glyphs, '.' transparent, '#' glyph color
-GLYPHS = {
-    "profile": [
-        "..#####..",
-        ".#.....#.",
-        ".#.###.#.",
-        ".#.....#.",
-        ".#.....#.",
-        ".#.....#.",
-        ".#.....#.",
-        "..#####..",
-        ".........",
-    ],
-    "skills": [
-        "....#....",
-        "....#....",
-        "....#....",
-        "....#....",
-        ".#######.",
-        "....#....",
-        "....#....",
-        "....#....",
-        ".........",
-    ],
-    "combat": [
-        ".#######.",
-        ".#######.",
-        ".##...##.",
-        ".#######.",
-        "..#####..",
-        "...###...",
-        "..#.#.#..",
-        ".........",
-        ".........",
-    ],
-    "awards": [
-        "..#####..",
-        ".#..#..#.",
-        ".#..#..#.",
-        ".#..#..#.",
-        ".#..#..#.",
-        "..#####..",
-        "....#....",
-        "..#####..",
-        ".........",
-    ],
-}
-
-
-def glyph(name):
-    img = Image.new("RGBA", (ICON, ICON), CLEAR)
-    px = img.load()
-    for y, row in enumerate(GLYPHS[name]):
-        for x, ch in enumerate(row):
-            if ch == "#":
-                px[x, y] = GLYPH
-    return img
-
-
 def main():
     os.makedirs(OUT, exist_ok=True)
     panel(PANEL_W, PANEL_H).save(os.path.join(OUT, "panel.png"))
@@ -145,9 +84,7 @@ def main():
     slot().save(os.path.join(OUT, "slot.png"))
     button(False).save(os.path.join(OUT, "btn.png"))
     button(True).save(os.path.join(OUT, "btn_sel.png"))
-    for name in GLYPHS:
-        glyph(name).save(os.path.join(OUT, "icon_" + name + ".png"))
-    print("wrote panel, btn, btn_sel and", len(GLYPHS), "icons to", OUT)
+    print("wrote panel, btn, btn_sel to", OUT)
 
 
 if __name__ == "__main__":

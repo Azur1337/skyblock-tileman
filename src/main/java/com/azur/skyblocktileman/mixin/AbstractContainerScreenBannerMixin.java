@@ -36,6 +36,11 @@ public abstract class AbstractContainerScreenBannerMixin {
         boolean doubleClick,
         CallbackInfoReturnable<Boolean> cir
     ) {
+        // the banner only exists on the inventory; other container screens
+        // must never see its stale open state or hit regions
+        if (!((Object) this instanceof InventoryScreen)) {
+            return;
+        }
         if (
             event.button() == 0 &&
             ProfileBanner.handleMouseDown(
@@ -51,7 +56,6 @@ public abstract class AbstractContainerScreenBannerMixin {
             return;
         }
         if (
-            (Object) this instanceof InventoryScreen &&
             event.button() == 0 &&
             ProfileBanner.handleClick(
                 event.x(),
@@ -61,14 +65,6 @@ public abstract class AbstractContainerScreenBannerMixin {
                 imageWidth
             )
         ) {
-            if (
-                ProfileBanner.isOpen() &&
-                (Object) this instanceof
-                    AbstractRecipeBookScreenAccessor accessor &&
-                accessor.getRecipeBookComponent().isVisible()
-            ) {
-                accessor.getRecipeBookComponent().toggleVisibility();
-            }
             cir.setReturnValue(true);
         }
     }

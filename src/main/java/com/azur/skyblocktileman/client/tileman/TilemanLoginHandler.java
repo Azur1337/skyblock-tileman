@@ -322,6 +322,13 @@ public final class TilemanLoginHandler {
                         state.setSkillXp(entry.getKey(), entry.getValue());
                         state.addOffTileXp(entry.getKey(), entry.getValue());
                     }
+                } else {
+                    // without the snapshot the reconciler would award all API
+                    // XP retroactively; make that failure visible
+                    TilemanLog.debug(
+                        DebugCategory.PROFILE,
+                        "Opt-in confirmed without a profiles snapshot; pre-challenge XP cannot be excluded."
+                    );
                 }
                 state.setTilemanMode(true);
                 TilemanChat.info(

@@ -53,7 +53,6 @@ public final class ProfileBanner {
     private static final int GOLD = 0xFFFFAA00;
     private static final int FRAME_EDGE = 0xFF2F2F2F;
     private static final int PLATE_FACE = 0xFFC6C6C6;
-    private static final int PLATE_EDGE = 0xFF1E1E1E;
     private static final int PLATE_LIGHT = 0xFFFFFFFF;
     private static final int PLATE_DARK = 0xFF555555;
     private static final int HOVER = 0x33FFFFFF;
@@ -63,6 +62,8 @@ public final class ProfileBanner {
     private static final int PANEL_DARKC = 0xFF101010;
     private static final int ROW_FILL = 0xFF242424;
     private static final int NAME_BLUE = 0xFF9BC5EC;
+    // StatRow.frac sentinel: rows without a progress bar
+    private static final double NO_BAR = -1;
 
     private static final int IDENTITY_Y = 22;
     private static final int BUTTONS_Y = 76;
@@ -89,15 +90,15 @@ public final class ProfileBanner {
 
     // opens the vanilla inventory with the banner unfolded
     public static void openWithInventory() {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) {
+            return;
+        }
         open = true;
         pendingOpen = true;
         skillScroll = 0;
         statScroll = 0;
         skillDragging = false;
-        Minecraft client = Minecraft.getInstance();
-        if (client.player == null) {
-            return;
-        }
         client.schedule(() ->
             client.gui.setScreen(new InventoryScreen(client.player))
         );
@@ -132,12 +133,7 @@ public final class ProfileBanner {
             Boolean.TRUE.equals(TilemanState.getInstance().getTilemanMode())
         ) {
             Page[] pages = Page.values();
-            int[] xs = {
-                x + W / 2 - 48,
-                x + W / 2 - 28,
-                x + W / 2 + 10,
-                x + W / 2 + 30,
-            };
+            int[] xs = tabXs(x);
             for (int i = 0; i < pages.length; i++) {
                 if (
                     hit(mx, my, xs[i], by, ProfileLayout.BTN, ProfileLayout.BTN)
@@ -269,7 +265,7 @@ public final class ProfileBanner {
             return;
         }
         int trackH = box.h() - 4;
-        int thumbH = Math.max(6, (trackH * visible) / total);
+        int thumbH = thumbHeight(trackH, total, visible);
         double frac =
             (mouseY - (box.y() + 2) - thumbH / 2.0) / (trackH - thumbH);
         float value = (float) (Math.max(0, Math.min(1, frac)) * maxScroll);
@@ -340,10 +336,19 @@ public final class ProfileBanner {
                     graphics,
                     x,
                     topPos + SHEET_Y,
-                    h - SHEET_Y - 4
+                    h - SHEET_Y - 4,
+                    mouseX,
+                    mouseY
                 );
             } else {
-                renderStatRows(graphics, x, topPos + SHEET_Y, h - SHEET_Y - 4);
+                renderStatRows(
+                    graphics,
+                    x,
+                    topPos + SHEET_Y,
+                    h - SHEET_Y - 4,
+                    mouseX,
+                    mouseY
+                );
             }
         } else {
             renderEmptyState(graphics, x, lowerY, lowerH);
@@ -479,69 +484,65 @@ public final class ProfileBanner {
         int mouseX,
         int mouseY
     ) {
-        graphics.fill(x + 8, y, x + W - 8, y + h, PANEL_FILL);
-        Font font = Minecraft.getInstance().font;
         TilemanState state = TilemanState.getInstance();
         List<String> skills = state.getProfileSkills();
-        int visible = (h - 4) / ROW_H;
-        float maxScroll = Math.max(0, skills.size() - visible);
-        if (skillScroll > maxScroll) {
-            skillScroll = maxScroll;
-        }
+        Font font = Minecraft.getInstance().font;
         int x0 = x + 10;
         int w = W - 24;
         int barW = 44;
-        graphics.enableScissor(x0 - 2, y + 2, x0 + w + 2, y + h - 2);
-        int shiftPx = Math.round(skillScroll * ROW_H);
-        int first = Math.max(0, (int) Math.floor(skillScroll) - 1);
-        int last = Math.min(skills.size(), first + visible + 2);
-        for (int i = first; i < last; i++) {
-            String skill = skills.get(i);
-            int rowY = y + 2 + i * ROW_H - shiftPx;
-            boolean hover =
-                mouseX >= x0 &&
-                mouseX < x0 + w &&
-                mouseY >= rowY &&
-                mouseY < rowY + ROW_H - 1;
-            drawRowBand(graphics, x0, rowY, w, hover);
-            int textY = rowY + (ROW_H - font.lineHeight) / 2;
-            graphics.text(
-                font,
-                Component.literal(skill),
-                x0 + 4,
-                textY,
-                NAME_BLUE
-            );
-
-            long xp = state.getSkillXp(skill);
-            int lvl = SkillXpParser.getLevelForXp(xp);
-            double frac = 1;
-            if (lvl < SkillXpParser.maxLevel(skill)) {
+        skillScroll = renderSheet(
+            graphics,
+            x,
+            y,
+            h,
+            skillScroll,
+            skills.size(),
+            mouseX,
+            mouseY,
+            (i, rowY, textY, hover) -> {
+                String skill = skills.get(i);
+                graphics.text(
+                    font,
+                    Component.literal(skill),
+                    x0 + 4,
+                    textY,
+                    NAME_BLUE
+                );
+                long xp = state.getSkillXp(skill);
+                int lvl = SkillXpParser.getLevelForXp(xp);
+                double frac = 1;
+                if (lvl < SkillXpParser.maxLevel(skill)) {
+                    long base = SkillXpParser.cumulativeXpAt(lvl);
+                    long next = SkillXpParser.cumulativeXpAt(lvl + 1);
+                    frac =
+                        next > base ? (double) (xp - base) / (next - base) : 1;
+                }
+                graphics.text(
+                    font,
+                    Component.literal("Lv " + lvl),
+                    x0 + 52,
+                    textY,
+                    GRAY
+                );
+                int bx = x0 + w - 4 - barW;
+                graphics.fill(bx, rowY + 2, bx + barW, rowY + 7, PANEL_DARKC);
+                int fillW = (int) Math.round(frac * barW);
+                if (fillW > 0) {
+                    graphics.fill(bx, rowY + 2, bx + fillW, rowY + 7, GOLD);
+                }
+                // XP readout under the bar, reduced so it stays subordinate
                 long base = SkillXpParser.cumulativeXpAt(lvl);
-                long next = SkillXpParser.cumulativeXpAt(lvl + 1);
-                frac = next > base ? (double) (xp - base) / (next - base) : 1;
+                String xpText =
+                    lvl < SkillXpParser.maxLevel(skill)
+                        ? Fmt.compact(Math.max(0, xp - base)) +
+                          "/" +
+                          Fmt.compact(
+                              SkillXpParser.cumulativeXpAt(lvl + 1) - base
+                          )
+                        : Fmt.compact(xp);
+                drawSmallText(graphics, xpText, x0 + w - 4, rowY + 8, WHITE);
             }
-            String lv = "Lv " + lvl;
-            graphics.text(font, Component.literal(lv), x0 + 52, textY, GRAY);
-
-            int bx = x0 + w - 4 - barW;
-            graphics.fill(bx, rowY + 2, bx + barW, rowY + 7, PANEL_DARKC);
-            int fillW = (int) Math.round(frac * barW);
-            if (fillW > 0) {
-                graphics.fill(bx, rowY + 2, bx + fillW, rowY + 7, GOLD);
-            }
-            // XP readout under the bar, reduced so it stays subordinate
-            long base = SkillXpParser.cumulativeXpAt(lvl);
-            String xpText =
-                lvl < SkillXpParser.maxLevel(skill)
-                    ? Fmt.compact(Math.max(0, xp - base)) +
-                      "/" +
-                      Fmt.compact(SkillXpParser.cumulativeXpAt(lvl + 1) - base)
-                    : Fmt.compact(xp);
-            drawSmallText(graphics, xpText, x0 + w - 4, rowY + 8, WHITE);
-        }
-        graphics.disableScissor();
-        drawScrollbar(graphics, x, y, h, skillScroll, skills.size(), visible);
+        );
     }
 
     // counters render at three quarters scale so they stay subordinate to
@@ -563,6 +564,10 @@ public final class ProfileBanner {
     }
 
     // scrollbar: thumb height and position show scroll progress directly
+    private static int thumbHeight(int trackH, int total, int visible) {
+        return Math.max(6, (trackH * visible) / total);
+    }
+
     private static void drawScrollbar(
         GuiGraphicsExtractor graphics,
         int x,
@@ -584,7 +589,7 @@ public final class ProfileBanner {
             y + 2 + trackH,
             PANEL_DARKC
         );
-        int thumbH = Math.max(6, (trackH * visible) / total);
+        int thumbH = thumbHeight(trackH, total, visible);
         float maxScroll = Math.max(1, total - visible);
         int thumbY =
             y + 2 + Math.round((trackH - thumbH) * (scroll / maxScroll));
@@ -620,15 +625,60 @@ public final class ProfileBanner {
         graphics.fill(x0 + 1, rowY + 1, x0 + 2, rowY + ROW_H - 1, PANEL_LIGHT);
     }
 
+    // one row of a sheet list; band and centering math are shared, the
+    // painter draws the row content
+    @FunctionalInterface
+    private interface RowPainter {
+        void paint(int index, int rowY, int textY, boolean hover);
+    }
+
+    // scissored sheet loop shared by every page list: clamps the scroll,
+    // paints flush bands with hover, and returns the clamped scroll value
+    private static float renderSheet(
+        GuiGraphicsExtractor graphics,
+        int x,
+        int y,
+        int h,
+        float scroll,
+        int total,
+        int mouseX,
+        int mouseY,
+        RowPainter painter
+    ) {
+        graphics.fill(x + 8, y, x + W - 8, y + h, PANEL_FILL);
+        Font font = Minecraft.getInstance().font;
+        int visible = (h - 4) / ROW_H;
+        scroll = Math.max(0, Math.min(scroll, Math.max(0, total - visible)));
+        int x0 = x + 10;
+        int w = W - 24;
+        graphics.enableScissor(x0 - 2, y + 2, x0 + w + 2, y + h - 2);
+        int shiftPx = Math.round(scroll * ROW_H);
+        int first = Math.max(0, (int) Math.floor(scroll) - 1);
+        int last = Math.min(total, first + visible + 2);
+        for (int i = first; i < last; i++) {
+            int rowY = y + 2 + i * ROW_H - shiftPx;
+            boolean hover =
+                mouseX >= x0 &&
+                mouseX < x0 + w &&
+                mouseY >= rowY &&
+                mouseY < rowY + ROW_H - 1;
+            drawRowBand(graphics, x0, rowY, w, hover);
+            painter.paint(i, rowY, rowY + (ROW_H - font.lineHeight) / 2, hover);
+        }
+        graphics.disableScissor();
+        drawScrollbar(graphics, x, y, h, scroll, total, visible);
+        return scroll;
+    }
+
     // PROFILE page: one flush row per stat with its icon, like the skills list
     private static void renderProfileRows(
         GuiGraphicsExtractor graphics,
         int x,
         int y,
-        int h
+        int h,
+        int mouseX,
+        int mouseY
     ) {
-        graphics.fill(x + 8, y, x + W - 8, y + h, PANEL_FILL);
-        Font font = Minecraft.getInstance().font;
         TilemanState state = TilemanState.getInstance();
         String island = state.getActiveIsland();
         String[] labels = {
@@ -652,40 +702,37 @@ public final class ProfileBanner {
             count(state.getRuleBreaks()),
         };
         int[] colors = { NAME_BLUE, WHITE, GOLD, RED };
+        Font font = Minecraft.getInstance().font;
         int x0 = x + 10;
         int w = W - 24;
-        int visible = (h - 4) / ROW_H;
-        int maxScroll = Math.max(0, labels.length - visible);
-        if (statScroll > maxScroll) {
-            statScroll = maxScroll;
-        }
-        graphics.enableScissor(x0 - 2, y + 2, x0 + w + 2, y + h - 2);
-        int shiftPx = Math.round(statScroll * ROW_H);
-        int first = Math.max(0, (int) Math.floor(statScroll) - 1);
-        int last = Math.min(labels.length, first + visible + 2);
-        for (int i = first; i < last; i++) {
-            int rowY = y + 2 + i * ROW_H - shiftPx;
-            drawRowBand(graphics, x0, rowY, w, false);
-            blitIcon(graphics, icons[i], x0 + 3, rowY + 2, 16);
-            int textY = rowY + (ROW_H - font.lineHeight) / 2;
-            graphics.text(
-                font,
-                Component.literal(labels[i]),
-                x0 + 22,
-                textY,
-                NAME_BLUE
-            );
-            int valueX = x0 + w - 6 - font.width(values[i]);
-            graphics.text(
-                font,
-                Component.literal(values[i]),
-                valueX,
-                textY,
-                colors[i]
-            );
-        }
-        graphics.disableScissor();
-        drawScrollbar(graphics, x, y, h, statScroll, labels.length, visible);
+        statScroll = renderSheet(
+            graphics,
+            x,
+            y,
+            h,
+            statScroll,
+            labels.length,
+            mouseX,
+            mouseY,
+            (i, rowY, textY, hover) -> {
+                blitIcon(graphics, icons[i], x0 + 3, rowY + 2);
+                graphics.text(
+                    font,
+                    Component.literal(labels[i]),
+                    x0 + 22,
+                    textY,
+                    NAME_BLUE
+                );
+                int valueX = x0 + w - 6 - font.width(values[i]);
+                graphics.text(
+                    font,
+                    Component.literal(values[i]),
+                    valueX,
+                    textY,
+                    colors[i]
+                );
+            }
+        );
     }
 
     // island heads extracted from Hypixel's warp menu via the devtools mod;
@@ -735,6 +782,16 @@ public final class ProfileBanner {
         int h
     ) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    // four etched plates in two pairs, centered on the chassis
+    private static int[] tabXs(int x) {
+        return new int[] {
+            x + W / 2 - 48,
+            x + W / 2 - 28,
+            x + W / 2 + 10,
+            x + W / 2 + 30,
+        };
     }
 
     // raised tab above the chassis top edge, text is the current page label
@@ -807,7 +864,7 @@ public final class ProfileBanner {
         graphics.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
     }
 
-    // dark identity panel: portrait plaque, name, badge, status column
+    // dark identity panel: portrait plaque and name
     private static void renderIdentityPanel(
         GuiGraphicsExtractor graphics,
         int x,
@@ -903,12 +960,7 @@ public final class ProfileBanner {
         int mouseY
     ) {
         Page[] pages = Page.values();
-        int[] xs = {
-            x + W / 2 - 48,
-            x + W / 2 - 28,
-            x + W / 2 + 10,
-            x + W / 2 + 30,
-        };
+        int[] xs = tabXs(x);
         for (int i = 0; i < pages.length; i++) {
             int bx = xs[i];
             boolean selected = pages[i] == page;
@@ -978,115 +1030,118 @@ public final class ProfileBanner {
     ) {}
 
     private static List<StatRow> statRowsFor(Page page) {
-        List<StatRow> rows = new ArrayList<>();
         TilemanState state = TilemanState.getInstance();
-        switch (page.name()) {
-            case "COMBAT" -> {
-                DungeonData dungeons = state.getDungeonData();
-                int normalTotal = DungeonFloor.getNormalFloors().length;
-                int normalUnlocked = dungeons.getUnlockedNormalFloorCount();
-                rows.add(
-                    new StatRow(
-                        "Normal floors",
-                        floors(normalUnlocked, normalTotal),
-                        WHITE,
-                        normalTotal > 0
-                            ? (double) normalUnlocked / normalTotal
-                            : 0,
-                        normalTotal
-                    )
-                );
-                int masterTotal = DungeonFloor.getMasterModeFloors().length;
-                int masterUnlocked = dungeons.getUnlockedMasterModeFloorCount();
-                rows.add(
-                    new StatRow(
-                        "Master floors",
-                        floors(masterUnlocked, masterTotal),
-                        WHITE,
-                        masterTotal > 0
-                            ? (double) masterUnlocked / masterTotal
-                            : 0,
-                        masterTotal
-                    )
-                );
-                rows.add(
-                    new StatRow(
-                        "Dungeon completions",
-                        count(dungeons.getTotalCompletions()),
-                        WHITE,
-                        -1,
-                        0
-                    )
-                );
-                SlayerData slayers = state.getSlayerData();
-                rows.add(
-                    new StatRow(
-                        "Slayer kills",
-                        count(slayers.getTotalCompletions()),
-                        WHITE,
-                        -1,
-                        0
-                    )
-                );
-                rows.add(
-                    new StatRow(
-                        "T4+ slayer kills",
-                        count(slayers.getTotalT4PlusKills()),
-                        WHITE,
-                        -1,
-                        0
-                    )
-                );
-                rows.add(
-                    new StatRow(
-                        "Flawless slayer streak",
-                        count(slayers.getBestFlawlessStreak()),
-                        GREEN,
-                        -1,
-                        0
-                    )
-                );
-            }
-            default -> {
-                MilestoneData milestones = state.getMilestones();
-                rows.add(
-                    new StatRow(
-                        "Milestones completed",
-                        count(milestones.getCompletedMilestoneCount()),
-                        GREEN,
-                        -1,
-                        0
-                    )
-                );
-                rows.add(
-                    new StatRow(
-                        "Tokens from milestones",
-                        count(milestones.getTotalTokensFromMilestones()),
-                        GOLD,
-                        -1,
-                        0
-                    )
-                );
-                rows.add(
-                    new StatRow(
-                        "Spent in shop",
-                        count(milestones.getTotalShopSpent()),
-                        WHITE,
-                        -1,
-                        0
-                    )
-                );
-                rows.add(
-                    new StatRow(
-                        "Flawless T4+ slayers",
-                        count(state.getSlayerData().getTotalFlawlessT4Plus()),
-                        GREEN,
-                        -1,
-                        0
-                    )
-                );
-            }
-        }
+        return switch (page) {
+            case COMBAT -> combatRows(state);
+            case AWARDS -> awardRows(state);
+            case PROFILE, SKILLS -> List.of();
+        };
+    }
+
+    private static List<StatRow> combatRows(TilemanState state) {
+        List<StatRow> rows = new ArrayList<>();
+        DungeonData dungeons = state.getDungeonData();
+        int normalTotal = DungeonFloor.getNormalFloors().length;
+        int normalUnlocked = dungeons.getUnlockedNormalFloorCount();
+        rows.add(
+            new StatRow(
+                "Normal floors",
+                floors(normalUnlocked, normalTotal),
+                WHITE,
+                normalTotal > 0 ? (double) normalUnlocked / normalTotal : 0,
+                normalTotal
+            )
+        );
+        int masterTotal = DungeonFloor.getMasterModeFloors().length;
+        int masterUnlocked = dungeons.getUnlockedMasterModeFloorCount();
+        rows.add(
+            new StatRow(
+                "Master floors",
+                floors(masterUnlocked, masterTotal),
+                WHITE,
+                masterTotal > 0 ? (double) masterUnlocked / masterTotal : 0,
+                masterTotal
+            )
+        );
+        rows.add(
+            new StatRow(
+                "Dungeon completions",
+                count(dungeons.getTotalCompletions()),
+                WHITE,
+                NO_BAR,
+                0
+            )
+        );
+        SlayerData slayers = state.getSlayerData();
+        rows.add(
+            new StatRow(
+                "Slayer kills",
+                count(slayers.getTotalCompletions()),
+                WHITE,
+                NO_BAR,
+                0
+            )
+        );
+        rows.add(
+            new StatRow(
+                "T4+ slayer kills",
+                count(slayers.getTotalT4PlusKills()),
+                WHITE,
+                NO_BAR,
+                0
+            )
+        );
+        rows.add(
+            new StatRow(
+                "Flawless slayer streak",
+                count(slayers.getBestFlawlessStreak()),
+                GREEN,
+                NO_BAR,
+                0
+            )
+        );
+        return rows;
+    }
+
+    private static List<StatRow> awardRows(TilemanState state) {
+        List<StatRow> rows = new ArrayList<>();
+        MilestoneData milestones = state.getMilestones();
+        rows.add(
+            new StatRow(
+                "Milestones completed",
+                count(milestones.getCompletedMilestoneCount()),
+                GREEN,
+                NO_BAR,
+                0
+            )
+        );
+        rows.add(
+            new StatRow(
+                "Tokens from milestones",
+                count(milestones.getTotalTokensFromMilestones()),
+                GOLD,
+                NO_BAR,
+                0
+            )
+        );
+        rows.add(
+            new StatRow(
+                "Spent in shop",
+                count(milestones.getTotalShopSpent()),
+                WHITE,
+                NO_BAR,
+                0
+            )
+        );
+        rows.add(
+            new StatRow(
+                "Flawless T4+ slayers",
+                count(state.getSlayerData().getTotalFlawlessT4Plus()),
+                GREEN,
+                NO_BAR,
+                0
+            )
+        );
         return rows;
     }
 
@@ -1094,69 +1149,77 @@ public final class ProfileBanner {
         GuiGraphicsExtractor graphics,
         int x,
         int y,
-        int h
+        int h,
+        int mouseX,
+        int mouseY
     ) {
-        graphics.fill(x + 8, y, x + W - 8, y + h, PANEL_FILL);
-        Font font = Minecraft.getInstance().font;
         List<StatRow> rows = statRowsFor(page);
-        int visible = (h - 4) / ROW_H;
-        int maxScroll = Math.max(0, rows.size() - visible);
-        if (statScroll > maxScroll) {
-            statScroll = maxScroll;
-        }
+        Font font = Minecraft.getInstance().font;
         int x0 = x + 10;
         int w = W - 24;
         int barW = 44;
-        graphics.enableScissor(x0 - 2, y + 2, x0 + w + 2, y + h - 2);
-        int shiftPx = Math.round(statScroll * ROW_H);
-        int first = Math.max(0, (int) Math.floor(statScroll) - 1);
-        int last = Math.min(rows.size(), first + visible + 2);
-        for (int i = first; i < last; i++) {
-            StatRow row = rows.get(i);
-            int rowY = y + 2 + i * ROW_H - shiftPx;
-            drawRowBand(graphics, x0, rowY, w, false);
-            int textY = rowY + (ROW_H - font.lineHeight) / 2;
-            graphics.text(
-                font,
-                Component.literal(row.label),
-                x0 + 4,
-                textY,
-                NAME_BLUE
-            );
-            int right = x0 + w - 6;
-            if (row.frac >= 0) {
-                // one continuous bar like the skills, with thin dividers
-                // marking the sections the progress advances through; bar and
-                // counter share the right margin every other row uses
-                int bx = x0 + w - 4 - barW;
-                graphics.fill(bx, rowY + 2, bx + barW, rowY + 7, PANEL_DARKC);
-                int fillW = (int) Math.round(row.frac * barW);
-                if (fillW > 0) {
-                    graphics.fill(bx, rowY + 2, bx + fillW, rowY + 7, GOLD);
-                }
-                for (int s = 1; s < row.segments; s++) {
-                    int sx = bx + (barW * s) / row.segments;
-                    graphics.fill(sx, rowY + 2, sx + 1, rowY + 7, PANEL_EDGE);
-                }
-                drawSmallText(
-                    graphics,
-                    row.value,
-                    x0 + w - 6,
-                    rowY + 8,
-                    row.color
-                );
-            } else {
+        statScroll = renderSheet(
+            graphics,
+            x,
+            y,
+            h,
+            statScroll,
+            rows.size(),
+            mouseX,
+            mouseY,
+            (i, rowY, textY, hover) -> {
+                StatRow row = rows.get(i);
                 graphics.text(
                     font,
-                    Component.literal(row.value),
-                    right - font.width(row.value),
+                    Component.literal(row.label),
+                    x0 + 4,
                     textY,
-                    row.color
+                    NAME_BLUE
                 );
+                if (row.frac != NO_BAR) {
+                    // one continuous bar like the skills, with thin dividers
+                    // marking the sections the progress advances through; bar
+                    // and counter share the right margin every other row uses
+                    int bx = x0 + w - 4 - barW;
+                    graphics.fill(
+                        bx,
+                        rowY + 2,
+                        bx + barW,
+                        rowY + 7,
+                        PANEL_DARKC
+                    );
+                    int fillW = (int) Math.round(row.frac * barW);
+                    if (fillW > 0) {
+                        graphics.fill(bx, rowY + 2, bx + fillW, rowY + 7, GOLD);
+                    }
+                    for (int s = 1; s < row.segments; s++) {
+                        int sx = bx + (barW * s) / row.segments;
+                        graphics.fill(
+                            sx,
+                            rowY + 2,
+                            sx + 1,
+                            rowY + 7,
+                            PANEL_EDGE
+                        );
+                    }
+                    drawSmallText(
+                        graphics,
+                        row.value,
+                        x0 + w - 6,
+                        rowY + 8,
+                        row.color
+                    );
+                } else {
+                    graphics.text(
+                        font,
+                        Component.literal(row.value),
+                        x0 + w - 6 - font.width(row.value),
+                        textY,
+                        row.color
+                    );
+                }
             }
-        }
-        graphics.disableScissor();
-        drawScrollbar(graphics, x, y, h, statScroll, rows.size(), visible);
+        );
     }
 
     private static void playNav() {
@@ -1172,10 +1235,14 @@ public final class ProfileBanner {
 
     private static String truncate(String text, int maxWidth) {
         Font font = Minecraft.getInstance().font;
-        while (font.width(text) > maxWidth && text.length() > 1) {
+        if (font.width(text) <= maxWidth) {
+            return text;
+        }
+        String ellipsis = "...";
+        while (text.length() > 1 && font.width(text + ellipsis) > maxWidth) {
             text = text.substring(0, text.length() - 1);
         }
-        return text;
+        return text + ellipsis;
     }
 
     private static String floors(int unlocked, int total) {

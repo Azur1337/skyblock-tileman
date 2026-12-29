@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the profile GUI pieces: dark panel, button plates, tab glyphs.
+"""Generates the profile tab button plates.
 
 Authored pixel art, Pillow only. Sizes and offsets are mirrored in
 client/tileman/ui/profile/ProfileLayout.java; change both together.
@@ -12,17 +12,9 @@ from PIL import Image
 
 OUT = "src/main/resources/assets/skyblocktileman/textures/gui/profile"
 
-PANEL_W, PANEL_H = 160, 50
-STATS_W, STATS_H = 160, 64
 BTN = 18
-SLOT = 18
 
 # --- palette ---
-PANEL_FILL = (43, 43, 43, 255)
-PANEL_EDGE = (23, 23, 23, 255)
-PANEL_LIGHT = (61, 61, 61, 255)
-PANEL_DARK = (16, 16, 16, 255)
-
 BTN_FACE = (168, 168, 168, 255)
 BTN_LIGHT = (198, 198, 198, 255)
 BTN_DARK = (110, 110, 110, 255)
@@ -40,31 +32,6 @@ def rect(px, x0, y0, x1, y1, color):
             px[x, y] = color
 
 
-def panel(w, h):
-    img = Image.new("RGBA", (w, h), CLEAR)
-    px = img.load()
-    rect(px, 0, 0, w, h, PANEL_EDGE)
-    rect(px, 1, 1, w - 1, h - 1, PANEL_FILL)
-    rect(px, 1, 1, w - 1, 2, PANEL_LIGHT)
-    rect(px, 1, 1, 2, h - 1, PANEL_LIGHT)
-    rect(px, 1, h - 2, w - 1, h - 1, PANEL_DARK)
-    rect(px, w - 2, 1, w - 1, h - 1, PANEL_DARK)
-    return img
-
-
-def slot():
-    # recessed empty inventory cell: dark top-left bevel, light bottom-right
-    img = Image.new("RGBA", (SLOT, SLOT), CLEAR)
-    px = img.load()
-    rect(px, 0, 0, SLOT, SLOT, BTN_EDGE)
-    rect(px, 1, 1, SLOT - 1, SLOT - 1, (139, 139, 139, 255))
-    rect(px, 1, 1, SLOT - 1, 2, (85, 85, 85, 255))
-    rect(px, 1, 1, 2, SLOT - 1, (85, 85, 85, 255))
-    rect(px, 1, SLOT - 2, SLOT - 1, SLOT - 1, (198, 198, 198, 255))
-    rect(px, SLOT - 2, 1, SLOT - 1, SLOT - 1, (198, 198, 198, 255))
-    return img
-
-
 def button(selected):
     img = Image.new("RGBA", (BTN, BTN), CLEAR)
     px = img.load()
@@ -79,12 +46,9 @@ def button(selected):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    panel(PANEL_W, PANEL_H).save(os.path.join(OUT, "panel.png"))
-    panel(STATS_W, STATS_H).save(os.path.join(OUT, "stats_panel.png"))
-    slot().save(os.path.join(OUT, "slot.png"))
     button(False).save(os.path.join(OUT, "btn.png"))
     button(True).save(os.path.join(OUT, "btn_sel.png"))
-    print("wrote panel, btn, btn_sel to", OUT)
+    print("wrote btn, btn_sel to", OUT)
 
 
 if __name__ == "__main__":

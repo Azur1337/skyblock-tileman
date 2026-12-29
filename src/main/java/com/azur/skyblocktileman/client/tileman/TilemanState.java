@@ -433,7 +433,7 @@ public final class TilemanState {
     }
 
     public void rememberProfileCreatedAt(long ms) {
-        if (ms > 0) {
+        if (ms > 0 && activeProfile().getCreatedAtMs() != ms) {
             activeProfile().setCreatedAtMs(ms);
             save();
         }

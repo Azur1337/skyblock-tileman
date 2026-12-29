@@ -54,6 +54,7 @@ __pycache__/
 .env
 *.png
 !assets/*.png
+!src/main/resources/assets/**/*.png
 meow.md
 youtuberinfo/
 crash-*.txt

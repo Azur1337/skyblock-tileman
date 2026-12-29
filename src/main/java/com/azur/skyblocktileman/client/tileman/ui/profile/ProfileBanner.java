@@ -107,6 +107,7 @@ public final class ProfileBanner {
     // a plain inventory open must not unfold the banner; only
     // openWithInventory arms it for the next screen
     public static void onInventoryOpened() {
+        skillDragging = false;
         if (!pendingOpen) {
             open = false;
         }
@@ -213,7 +214,7 @@ public final class ProfileBanner {
         int imageWidth,
         int imageHeight
     ) {
-        if (!skillDragging) {
+        if (!open || !skillDragging) {
             return false;
         }
         applyDrag(mouseY, sheetBox(leftPos, topPos, imageWidth, imageHeight));
@@ -221,7 +222,7 @@ public final class ProfileBanner {
     }
 
     public static boolean handleMouseReleased(double mouseX, double mouseY) {
-        if (!skillDragging) {
+        if (!open || !skillDragging) {
             return false;
         }
         skillDragging = false;

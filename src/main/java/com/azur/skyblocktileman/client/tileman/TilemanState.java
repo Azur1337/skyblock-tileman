@@ -394,22 +394,25 @@ public final class TilemanState {
         return data.getOrCreateProfile(activeProfileId);
     }
 
+    // bidirectional on purpose: the API total is truth, so anchoring a
+    // corrected or inflated stored value must move either way
     public void setSkillXp(String skill, long xp) {
         ProfileData profile = activeProfile();
         long oldXp = profile.getSkillXp(skill);
-        if (xp > oldXp) {
-            profile.setSkillXp(skill, xp);
-            save();
-
-            TilemanLog.debug(
-                DebugCategory.TOKENS,
-                "Updated {} XP: {} -> {} (total now {})",
-                skill,
-                oldXp,
-                xp,
-                profile.getTotalSkillXp()
-            );
+        if (xp == oldXp) {
+            return;
         }
+        profile.setSkillXp(skill, xp);
+        save();
+
+        TilemanLog.debug(
+            DebugCategory.TOKENS,
+            "Updated {} XP: {} -> {} (total now {})",
+            skill,
+            oldXp,
+            xp,
+            profile.getTotalSkillXp()
+        );
     }
 
     public long getSkillXp(String skill) {

@@ -218,7 +218,9 @@ public final class SkillXpParser {
                         );
                         continue;
                     }
-                    level = detectedLevel;
+                    // the bar's needed is the cost of the next level, so the
+                    // player sits one below it
+                    level = detectedLevel - 1;
                     totalXp = CUMULATIVE_XP[level] + current;
                 }
 

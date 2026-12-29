@@ -44,11 +44,9 @@ public final class XpReconciler {
         for (Map.Entry<String, Long> entry : result.skillXp().entrySet()) {
             String skill = entry.getKey();
             long apiXp = entry.getValue();
-            long stored = state.getSkillXp(skill);
-
-            if (apiXp > stored) {
-                state.setSkillXp(skill, apiXp);
-            }
+            // the API total is truth in both directions; upward-only anchoring
+            // would strand inflated totals forever
+            state.setSkillXp(skill, apiXp);
 
             if (!SkillXpParser.isTokenSkill(skill)) {
                 continue;

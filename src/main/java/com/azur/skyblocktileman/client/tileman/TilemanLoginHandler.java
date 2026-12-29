@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
@@ -221,6 +222,18 @@ public final class TilemanLoginHandler {
     }
 
     // true only if the API told us the active profile was created after Tileman was installed
+    // opt-in stays open for ten minutes after profile creation; XP earned
+    // before that moment is treated like off-tile XP and never awarded
+    public static final long OPT_IN_WINDOW_MS = 10L * 60L * 1000L;
+
+    public static boolean canOptInAt(long createdAtMs, long firstInstallMs) {
+        return (
+            createdAtMs > 0 &&
+            createdAtMs >= firstInstallMs &&
+            System.currentTimeMillis() - createdAtMs <= OPT_IN_WINDOW_MS
+        );
+    }
+
     public static boolean isCurrentProfileNew() {
         HypixelApiClient.ProfilesResult result = lastProfilesResult;
         if (result == null || !result.success()) {
@@ -231,7 +244,7 @@ public final class TilemanLoginHandler {
             return false;
         }
         long createdAtMs = result.createdAtMs();
-        return createdAtMs > 0 && createdAtMs >= state.getFirstInstallMs();
+        return canOptInAt(createdAtMs, state.getFirstInstallMs());
     }
 
     // called from the baseline fetch and from /locraw Skyblock detection; either may arrive second
@@ -247,6 +260,7 @@ public final class TilemanLoginHandler {
         if (!result.profileId().equals(state.getActiveProfileId())) {
             return;
         }
+        state.rememberProfileCreatedAt(result.createdAtMs());
         // one prompt per profile per connection; re-opening would fire onClose on the old screen
         if (result.profileId().equals(promptedProfileId)) {
             return;
@@ -282,6 +296,16 @@ public final class TilemanLoginHandler {
             return;
         }
 
+        if (!canOptInAt(createdAtMs, state.getFirstInstallMs())) {
+            state.setTilemanMode(false);
+            TilemanLog.debug(
+                DebugCategory.PROFILE,
+                "Opt-in window closed for {}, declining without prompt.",
+                result.cuteName()
+            );
+            return;
+        }
+
         // only burn the once-per-connection flag when the prompt really shows, not when
         // a missing creation date postpones the decision
         promptedProfileId = result.profileId();
@@ -289,6 +313,23 @@ public final class TilemanLoginHandler {
             "Enable Tileman mode?",
             "New profile detected. You may only stand on blocks you unlock with tokens, earned from XP from now on.",
             () -> {
+                // XP banked before opting in counts as off-tile XP: never minted
+                HypixelApiClient.ProfilesResult snap = lastProfilesResult;
+                if (snap != null && snap.skillXp() != null) {
+                    for (Map.Entry<String, Long> entry : snap
+                        .skillXp()
+                        .entrySet()) {
+                        state.setSkillXp(entry.getKey(), entry.getValue());
+                        state.addOffTileXp(entry.getKey(), entry.getValue());
+                    }
+                } else {
+                    // without the snapshot the reconciler would award all API
+                    // XP retroactively; make that failure visible
+                    TilemanLog.debug(
+                        DebugCategory.PROFILE,
+                        "Opt-in confirmed without a profiles snapshot; pre-challenge XP cannot be excluded."
+                    );
+                }
                 state.setTilemanMode(true);
                 TilemanChat.info(
                     "Tileman mode enabled for profile " +

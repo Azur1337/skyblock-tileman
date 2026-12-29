@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "tilemandevtools",
+  "version": "1.0.0",
+  "name": "Tileman DevTools",
+  "description": "Debug utilities for Tileman development; never shipped to players",
+  "authors": ["Azur1337"],
+  "license": "CC0-1.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.azur.tilemandevtools.TilemanDevTools"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

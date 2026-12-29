@@ -27,6 +27,15 @@ public class MilestoneData {
         return completedTiers.getOrDefault(type.name(), 0);
     }
 
+    // sum of every tier cleared across all milestone types, for the profile view
+    public int getCompletedMilestoneCount() {
+        int total = 0;
+        for (int tier : completedTiers.values()) {
+            total += tier;
+        }
+        return total;
+    }
+
     public void setCompletedTier(MilestoneType type, int tier) {
         completedTiers.put(type.name(), tier);
     }

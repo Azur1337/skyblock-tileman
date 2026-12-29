@@ -7,6 +7,7 @@ import com.azur.skyblocktileman.client.tileman.dungeon.DungeonTracker;
 import com.azur.skyblocktileman.client.tileman.milestone.MilestoneScreen;
 import com.azur.skyblocktileman.client.tileman.shop.TilemanShopScreen;
 import com.azur.skyblocktileman.client.tileman.ui.TilemanHubScreen;
+import com.azur.skyblocktileman.client.tileman.ui.profile.ProfileBanner;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -129,6 +130,11 @@ public final class TilemanCommands {
                         .then(
                             ClientCommands.literal("dungeons").executes(
                                 context -> showDungeonProgress()
+                            )
+                        )
+                        .then(
+                            ClientCommands.literal("profile").executes(
+                                context -> openProfile()
                             )
                         )
                         .then(
@@ -408,6 +414,11 @@ public final class TilemanCommands {
 
     private static int showDungeonProgress() {
         DungeonProgressScreen.open();
+        return 1;
+    }
+
+    private static int openProfile() {
+        ProfileBanner.openWithInventory();
         return 1;
     }
 

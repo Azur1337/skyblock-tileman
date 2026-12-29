@@ -5,6 +5,7 @@ import com.azur.skyblocktileman.client.tileman.TilemanState;
 import com.azur.skyblocktileman.client.tileman.dungeon.DungeonProgressScreen;
 import com.azur.skyblocktileman.client.tileman.milestone.MilestoneScreen;
 import com.azur.skyblocktileman.client.tileman.shop.TilemanShopScreen;
+import com.azur.skyblocktileman.client.tileman.ui.profile.ProfileBanner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -47,21 +48,28 @@ public class TilemanHubScreen extends TilemanChestScreen {
         );
 
         addButton(
-            slot(2, 2),
+            slot(2, 1),
+            Items.PLAYER_HEAD,
+            "Profile",
+            "Lifetime stats for this profile",
+            () -> ProfileBanner.openWithInventory()
+        );
+        addButton(
+            slot(2, 3),
             Items.CHEST,
             "Shop",
             "Spend tokens on upgrades",
             () -> TilemanShopScreen.open(TilemanHubScreen::open)
         );
         addButton(
-            slot(2, 4),
+            slot(2, 5),
             Items.BOOK,
             "Milestones",
             "Earn tokens by hitting milestones",
             () -> MilestoneScreen.open(TilemanHubScreen::open)
         );
         addButton(
-            slot(2, 6),
+            slot(2, 7),
             Items.WITHER_SKELETON_SKULL,
             "Dungeons",
             "Unlock floors and view progress",

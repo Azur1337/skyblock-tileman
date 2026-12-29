@@ -114,6 +114,20 @@ public final class SkillXpParser {
         for (int i = 1; i < XP_REQUIRED.length; i++) {
             CUMULATIVE_XP[i] = CUMULATIVE_XP[i - 1] + XP_REQUIRED[i];
         }
+        // a max level beyond the table would silently clamp cumulativeXpAt
+        // and render full bars with zero denominators; fail at load instead
+        for (Map.Entry<String, Integer> entry : SKILL_MAX_LEVELS.entrySet()) {
+            if (entry.getValue() >= CUMULATIVE_XP.length) {
+                throw new IllegalStateException(
+                    "XP table too short for skill " + entry.getKey()
+                );
+            }
+        }
+        if (DEFAULT_MAX_SKILL_LEVEL >= CUMULATIVE_XP.length) {
+            throw new IllegalStateException(
+                "XP table too short for the default max level"
+            );
+        }
     }
 
     private static final Map<Long, Integer> NEEDED_TO_LEVEL = new HashMap<>();
@@ -133,6 +147,20 @@ public final class SkillXpParser {
             }
         }
         return 0;
+    }
+
+    public static long cumulativeXpAt(int level) {
+        return CUMULATIVE_XP[
+            Math.max(0, Math.min(level, CUMULATIVE_XP.length - 1))
+        ];
+    }
+
+    public static int maxLevel(String skill) {
+        return SKILL_MAX_LEVELS.getOrDefault(skill, DEFAULT_MAX_SKILL_LEVEL);
+    }
+
+    public static Set<String> tokenSkills() {
+        return TOKEN_SKILLS;
     }
 
     public static void parse(String text) {

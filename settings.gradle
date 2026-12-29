@@ -11,3 +11,7 @@ pluginManagement {
 
 // Should match your modid
 rootProject.name = 'skyblocktileman'
+
+// Debug-only utilities kept out of the shipped mod; install alongside it in
+// test instances only.
+include 'devtools'

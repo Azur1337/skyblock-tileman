@@ -19,6 +19,8 @@ public class ProfileData {
     private int ruleBreaks = 0;
     private final Map<String, Long> skillXp = new HashMap<>();
     private final Map<String, Long> tokenPools = new HashMap<>();
+    // profile creation time from the API, anchors the opt-in eligibility view
+    private long createdAtMs = 0L;
     // raw XP that has entered the token system (multipliers apply inside the award)
     private final Map<String, Long> awardedXp = new HashMap<>();
     // raw XP earned while standing on locked tiles: counted, never awarded
@@ -100,6 +102,18 @@ public class ProfileData {
 
     public long getSkillXp(String skill) {
         return skillXp.getOrDefault(skill, 0L);
+    }
+
+    public Set<String> getTrackedSkills() {
+        return skillXp.keySet();
+    }
+
+    public long getCreatedAtMs() {
+        return createdAtMs;
+    }
+
+    public void setCreatedAtMs(long value) {
+        this.createdAtMs = value;
     }
 
     public void setSkillXp(String skill, long xp) {

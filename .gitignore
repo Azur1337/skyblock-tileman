@@ -46,11 +46,15 @@ AGENTS.md
 UI-DESIGN.md
 SETTINGS-DESIGN.md
 
+# python
+__pycache__/
+
 # misc
 
 .env
 *.png
 !assets/*.png
+!src/main/resources/assets/**/*.png
 meow.md
 youtuberinfo/
 crash-*.txt

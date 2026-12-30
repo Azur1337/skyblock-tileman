@@ -38,6 +38,14 @@ public class GeneralCategory {
 
     @Expose
     @ConfigOption(
+        name = "Session Summary",
+        desc = "Show a summary of your session when you disconnect from Hypixel while Tileman is enabled."
+    )
+    @ConfigEditorBoolean
+    public boolean sessionSummary = true;
+
+    @Expose
+    @ConfigOption(
         name = "Debug Categories",
         desc = "Choose which debug messages to show."
     )

@@ -48,7 +48,7 @@ public final class TilemanState {
 
     private static TilemanState instance;
 
-    private static final String[] TOKEN_SKILLS = {
+    public static final String[] TOKEN_SKILLS = {
         "Combat",
         "Mining",
         "Foraging",

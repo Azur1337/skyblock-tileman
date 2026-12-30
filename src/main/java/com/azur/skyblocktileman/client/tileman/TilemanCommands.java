@@ -6,6 +6,7 @@ import com.azur.skyblocktileman.client.tileman.dungeon.DungeonProgressScreen;
 import com.azur.skyblocktileman.client.tileman.dungeon.DungeonTracker;
 import com.azur.skyblocktileman.client.tileman.milestone.MilestoneScreen;
 import com.azur.skyblocktileman.client.tileman.shop.TilemanShopScreen;
+import com.azur.skyblocktileman.client.tileman.ui.SessionSummaryScreen;
 import com.azur.skyblocktileman.client.tileman.ui.TilemanHubScreen;
 import com.azur.skyblocktileman.client.tileman.ui.WizardScreen;
 import com.azur.skyblocktileman.client.tileman.ui.profile.ProfileBanner;
@@ -129,6 +130,11 @@ public final class TilemanCommands {
                         .then(
                             ClientCommands.literal("profile").executes(
                                 context -> openProfile()
+                            )
+                        )
+                        .then(
+                            ClientCommands.literal("session").executes(
+                                context -> openSession(context.getSource())
                             )
                         )
                         .then(
@@ -396,6 +402,21 @@ public final class TilemanCommands {
 
     private static int openProfile() {
         ProfileBanner.openWithInventory();
+        return 1;
+    }
+
+    private static int openSession(FabricClientCommandSource source) {
+        SessionSummary summary =
+            SessionTracker.getInstance().summaryForManualView();
+        if (summary == null) {
+            source.sendFeedback(
+                Component.literal(
+                    "[Tileman] No session to summarize yet."
+                ).withStyle(ChatFormatting.RED)
+            );
+            return 0;
+        }
+        SessionSummaryScreen.open(summary);
         return 1;
     }
 

@@ -1,5 +1,8 @@
 package com.azur.skyblocktileman.client.tileman.ui;
 
+import com.azur.skyblocktileman.client.tileman.SessionSummary;
+import com.azur.skyblocktileman.client.tileman.SessionTracker;
+import com.azur.skyblocktileman.client.tileman.TilemanChat;
 import com.azur.skyblocktileman.client.tileman.TilemanConfig;
 import com.azur.skyblocktileman.client.tileman.TilemanState;
 import com.azur.skyblocktileman.client.tileman.dungeon.DungeonProgressScreen;
@@ -11,11 +14,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
-// Root chest menu opened by bare /tileman: entry to shop, milestones, dungeons and config.
+// Root chest menu opened by bare /tileman: entry to shop, milestones, dungeons, session and config.
 public class TilemanHubScreen extends TilemanChestScreen {
 
     private TilemanHubScreen() {
-        super(4, Component.literal("Tileman"));
+        super(5, Component.literal("Tileman"));
     }
 
     public static void open() {
@@ -74,6 +77,22 @@ public class TilemanHubScreen extends TilemanChestScreen {
             "Dungeons",
             "Unlock floors and view progress",
             () -> DungeonProgressScreen.open(TilemanHubScreen::open)
+        );
+
+        addButton(
+            slot(3, 4),
+            Items.CLOCK,
+            "Session",
+            "Recap of your current or last session",
+            () -> {
+                SessionSummary summary =
+                    SessionTracker.getInstance().summaryForManualView();
+                if (summary == null) {
+                    TilemanChat.warn("No session to summarize yet.");
+                } else {
+                    SessionSummaryScreen.open(summary);
+                }
+            }
         );
 
         addButton(

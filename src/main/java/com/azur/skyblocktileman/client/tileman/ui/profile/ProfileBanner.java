@@ -10,6 +10,7 @@ import com.azur.skyblocktileman.client.tileman.dungeon.DungeonFloor;
 import com.azur.skyblocktileman.client.tileman.milestone.MilestoneData;
 import com.azur.skyblocktileman.client.tileman.slayer.SlayerData;
 import com.azur.skyblocktileman.client.tileman.ui.Fmt;
+import com.azur.skyblocktileman.client.tileman.ui.SurfaceKit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -48,20 +49,12 @@ public final class ProfileBanner {
     private static final int GAP = 2;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GRAY = 0xFFAAAAAA;
-    private static final int GREEN = 0xFF55FF55;
-    private static final int RED = 0xFFFF5555;
     private static final int GOLD = 0xFFFFAA00;
-    private static final int FRAME_EDGE = 0xFF2F2F2F;
     private static final int PLATE_FACE = 0xFFC6C6C6;
-    private static final int PLATE_LIGHT = 0xFFFFFFFF;
-    private static final int PLATE_DARK = 0xFF555555;
     private static final int HOVER = 0x33FFFFFF;
     private static final int PANEL_FILL = 0xFF2B2B2B;
     private static final int PANEL_EDGE = 0xFF171717;
-    private static final int PANEL_LIGHT = 0xFF3D3D3D;
     private static final int PANEL_DARKC = 0xFF101010;
-    private static final int ROW_FILL = 0xFF242424;
-    private static final int NAME_BLUE = 0xFF9BC5EC;
     // StatRow.frac sentinel: rows without a progress bar
     private static final double NO_BAR = -1;
 
@@ -312,8 +305,14 @@ public final class ProfileBanner {
             return;
         }
         int h = imageHeight;
-        drawChassis(graphics, x, topPos, W, h);
-        renderTitleTab(graphics, x + W / 2, topPos);
+        SurfaceKit.drawChassis(graphics, x, topPos, W, h);
+        SurfaceKit.renderTitleTab(
+            graphics,
+            Minecraft.getInstance().font,
+            page.label,
+            x + W / 2,
+            topPos
+        );
         renderIdentityPanel(graphics, x, topPos + IDENTITY_Y);
         int lowerY = topPos + BUTTONS_Y;
         int lowerH = h - BUTTONS_Y - 4;
@@ -363,7 +362,7 @@ public final class ProfileBanner {
         int y,
         int h
     ) {
-        drawPanel(graphics, x + 8, y, W - 16, h);
+        SurfaceKit.drawPanel(graphics, x + 8, y, W - 16, h);
         Font font = Minecraft.getInstance().font;
         int cx = x + W / 2;
         String[] lines = {
@@ -394,11 +393,11 @@ public final class ProfileBanner {
     ) {
         int x0 = x + 8;
         int w = W - 16;
-        drawPanel(graphics, x0, y, w, h);
+        SurfaceKit.drawPanel(graphics, x0, y, w, h);
 
         Font font = Minecraft.getInstance().font;
         int cx = x + W / 2;
-        blitIcon(graphics, hudId("unlocked"), cx - 12, y + 8, 24);
+        SurfaceKit.blitIcon(graphics, hudId("unlocked"), cx - 12, y + 8, 24);
 
         TilemanState state = TilemanState.getInstance();
         long createdAt = state.getProfileCreatedAtMs();
@@ -507,7 +506,7 @@ public final class ProfileBanner {
                     Component.literal(skill),
                     x0 + 4,
                     textY,
-                    NAME_BLUE
+                    SurfaceKit.NAME_BLUE
                 );
                 long xp = state.getSkillXp(skill);
                 int lvl = SkillXpParser.getLevelForXp(xp);
@@ -603,29 +602,6 @@ public final class ProfileBanner {
         );
     }
 
-    // flush dark band with a one-pixel divider and an inset top/left highlight
-    private static void drawRowBand(
-        GuiGraphicsExtractor graphics,
-        int x0,
-        int rowY,
-        int w,
-        boolean hover
-    ) {
-        graphics.fill(x0, rowY, x0 + w, rowY + ROW_H - 1, ROW_FILL);
-        graphics.fill(x0, rowY + ROW_H - 1, x0 + w, rowY + ROW_H, PANEL_DARKC);
-        if (hover) {
-            graphics.fill(
-                x0 + 2,
-                rowY + 2,
-                x0 + w - 1,
-                rowY + ROW_H - 1,
-                HOVER
-            );
-        }
-        graphics.fill(x0 + 1, rowY + 1, x0 + w - 1, rowY + 2, PANEL_LIGHT);
-        graphics.fill(x0 + 1, rowY + 1, x0 + 2, rowY + ROW_H - 1, PANEL_LIGHT);
-    }
-
     // one row of a sheet list; band and centering math are shared, the
     // painter draws the row content
     @FunctionalInterface
@@ -663,7 +639,7 @@ public final class ProfileBanner {
                 mouseX < x0 + w &&
                 mouseY >= rowY &&
                 mouseY < rowY + ROW_H - 1;
-            drawRowBand(graphics, x0, rowY, w, hover);
+            SurfaceKit.drawRowBand(graphics, x0, rowY, w, ROW_H, hover);
             painter.paint(i, rowY, rowY + (ROW_H - font.lineHeight) / 2, hover);
         }
         graphics.disableScissor();
@@ -702,7 +678,7 @@ public final class ProfileBanner {
             count(state.getTokens()),
             count(state.getRuleBreaks()),
         };
-        int[] colors = { NAME_BLUE, WHITE, GOLD, RED };
+        int[] colors = { SurfaceKit.NAME_BLUE, WHITE, GOLD, SurfaceKit.RED };
         Font font = Minecraft.getInstance().font;
         int x0 = x + 10;
         int w = W - 24;
@@ -716,13 +692,13 @@ public final class ProfileBanner {
             mouseX,
             mouseY,
             (i, rowY, textY, hover) -> {
-                blitIcon(graphics, icons[i], x0 + 3, rowY + 2);
+                SurfaceKit.blitIcon(graphics, icons[i], x0 + 3, rowY + 2, 16);
                 graphics.text(
                     font,
                     Component.literal(labels[i]),
                     x0 + 22,
                     textY,
-                    NAME_BLUE
+                    SurfaceKit.NAME_BLUE
                 );
                 int valueX = x0 + w - 6 - font.width(values[i]);
                 graphics.text(
@@ -795,76 +771,6 @@ public final class ProfileBanner {
         };
     }
 
-    // raised tab above the chassis top edge, text is the current page label
-    private static void renderTitleTab(
-        GuiGraphicsExtractor graphics,
-        int cx,
-        int topPos
-    ) {
-        String title = page.label.toUpperCase(Locale.ROOT);
-        Font font = Minecraft.getInstance().font;
-        int w = font.width(title) + 16;
-        int x = cx - w / 2;
-        int y = topPos - 7;
-        graphics.fill(x, y, x + w, y + 14, PANEL_FILL);
-        graphics.fill(x, y, x + w, y + 1, PANEL_LIGHT);
-        graphics.fill(x, y + 13, x + w, y + 14, PANEL_DARKC);
-        graphics.fill(x, y, x + 1, y + 14, PANEL_LIGHT);
-        graphics.fill(x + w - 1, y, x + w, y + 14, PANEL_DARKC);
-        graphics.text(font, Component.literal(title), x + 8, y + 3, WHITE);
-    }
-
-    // light beveled chassis filling the whole column so nothing shows through;
-    // corners are chamfered two pixels so the window reads rounded
-    private static void drawChassis(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h
-    ) {
-        fillRounded(graphics, x, y, w, h, FRAME_EDGE);
-        fillRounded(graphics, x + 1, y + 1, w - 2, h - 2, PLATE_FACE);
-        graphics.fill(x + 2, y + 1, x + w - 2, y + 2, PLATE_LIGHT);
-        graphics.fill(x + 1, y + 2, x + 2, y + h - 2, PLATE_LIGHT);
-        graphics.fill(x + 2, y + h - 2, x + w - 2, y + h - 1, PLATE_DARK);
-        graphics.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, PLATE_DARK);
-    }
-
-    // dark beveled panel with square corners; only the outer chassis rounds
-    private static void drawPanel(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h
-    ) {
-        int x1 = x + w;
-        int y1 = y + h;
-        graphics.fill(x, y, x1, y1, PANEL_EDGE);
-        graphics.fill(x + 1, y + 1, x1 - 1, y1 - 1, PANEL_FILL);
-        graphics.fill(x + 1, y + 1, x1 - 1, y + 2, PANEL_LIGHT);
-        graphics.fill(x + 1, y + 1, x + 2, y1 - 1, PANEL_LIGHT);
-        graphics.fill(x + 1, y1 - 2, x1 - 1, y1 - 1, PANEL_DARKC);
-        graphics.fill(x1 - 2, y + 1, x1 - 1, y1 - 1, PANEL_DARKC);
-    }
-
-    // rect whose four corners step in by one pixel per row, a cheap chamfer
-    private static void fillRounded(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h,
-        int color
-    ) {
-        graphics.fill(x + 2, y, x + w - 2, y + 1, color);
-        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, color);
-        graphics.fill(x, y + 2, x + w, y + h - 2, color);
-        graphics.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
-        graphics.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
-    }
-
     // dark identity panel: portrait plaque and name
     private static void renderIdentityPanel(
         GuiGraphicsExtractor graphics,
@@ -872,7 +778,7 @@ public final class ProfileBanner {
         int py0
     ) {
         int px0 = x + (W - ProfileLayout.PANEL_W) / 2;
-        drawPanel(
+        SurfaceKit.drawPanel(
             graphics,
             px0,
             py0,
@@ -900,36 +806,6 @@ public final class ProfileBanner {
             nameX,
             py0 + 16,
             WHITE
-        );
-    }
-
-    private static void blitIcon(
-        GuiGraphicsExtractor graphics,
-        Identifier icon,
-        int x,
-        int y
-    ) {
-        blitIcon(graphics, icon, x, y, 16);
-    }
-
-    private static void blitIcon(
-        GuiGraphicsExtractor graphics,
-        Identifier icon,
-        int x,
-        int y,
-        int size
-    ) {
-        graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
-            icon,
-            x,
-            y,
-            0,
-            0,
-            size,
-            size,
-            size,
-            size
         );
     }
 
@@ -1096,7 +972,7 @@ public final class ProfileBanner {
             new StatRow(
                 "Flawless slayer streak",
                 count(slayers.getBestFlawlessStreak()),
-                GREEN,
+                SurfaceKit.GREEN,
                 NO_BAR,
                 0
             )
@@ -1111,7 +987,7 @@ public final class ProfileBanner {
             new StatRow(
                 "Milestones completed",
                 count(milestones.getCompletedMilestoneCount()),
-                GREEN,
+                SurfaceKit.GREEN,
                 NO_BAR,
                 0
             )
@@ -1138,7 +1014,7 @@ public final class ProfileBanner {
             new StatRow(
                 "Flawless T4+ slayers",
                 count(state.getSlayerData().getTotalFlawlessT4Plus()),
-                GREEN,
+                SurfaceKit.GREEN,
                 NO_BAR,
                 0
             )
@@ -1175,7 +1051,7 @@ public final class ProfileBanner {
                     Component.literal(row.label),
                     x0 + 4,
                     textY,
-                    NAME_BLUE
+                    SurfaceKit.NAME_BLUE
                 );
                 if (row.frac != NO_BAR) {
                     // one continuous bar like the skills, with thin dividers
@@ -1251,6 +1127,6 @@ public final class ProfileBanner {
     }
 
     private static String count(long value) {
-        return String.format(Locale.US, "%,d", value);
+        return Fmt.number(value);
     }
 }

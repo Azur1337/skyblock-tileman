@@ -163,6 +163,10 @@ public final class TilemanConfig {
         return config().general.chatInfo;
     }
 
+    public boolean isSessionSummaryEnabled() {
+        return config().general.sessionSummary;
+    }
+
     public boolean isSelectionPreviewEnabled() {
         return config().rendering.selectionPreview;
     }

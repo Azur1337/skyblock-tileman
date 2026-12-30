@@ -43,6 +43,7 @@ Grab `skyblocktileman-<version>-shadow.jar` from [Releases](../../releases) and 
 | ------------------------------------------- | --------------------------------------------------------- |
 | `/tileman`                                  | Opens the hub menu                                        |
 | `/tileman shop` / `milestones` / `dungeons` | Jump straight to a menu                                   |
+| `/tileman session`                          | Show the session summary screen                           |
 | `/tileman unlock <floor>`                   | Unlock a dungeon floor, e.g. `M7`                         |
 | `/tileman config`                           | Settings                                                  |
 | `/tileman enable [on \| off]`               | Master toggle                                             |
@@ -65,7 +66,7 @@ Rebindable in vanilla Controls or the config screen; the two stay in sync.
 
 ## Settings
 
-`/tileman config`. Worth knowing: turning off tile rule enforcement also disables the Flawless milestone family, since nothing is being tracked.
+`/tileman config`. Worth knowing: turning off tile rule enforcement also disables the Flawless milestone family, since nothing is being tracked. The session summary (time played, tiles, tokens, XP per skill) pops up when you leave Hypixel and can be re-opened with `/tileman session`; the "Session Summary" toggle in General turns the automatic popup off.
 
 ## Rebalancing without a rebuild
 

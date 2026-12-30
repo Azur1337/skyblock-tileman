@@ -1,5 +1,9 @@
 package com.azur.skyblocktileman.client.tileman.ui;
 
+import static com.azur.skyblocktileman.client.tileman.ui.SurfaceKit.GOLD;
+import static com.azur.skyblocktileman.client.tileman.ui.SurfaceKit.GRAY;
+import static com.azur.skyblocktileman.client.tileman.ui.SurfaceKit.WHITE;
+
 import com.azur.skyblocktileman.SkyblockTileman;
 import com.azur.skyblocktileman.client.tileman.KeybindCategory;
 import com.azur.skyblocktileman.client.tileman.KeybindSync;
@@ -7,12 +11,10 @@ import com.azur.skyblocktileman.client.tileman.TilemanConfig;
 import com.azur.skyblocktileman.client.tileman.TilemanState;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -31,19 +33,6 @@ public final class WizardScreen extends Screen {
     private static final int ICON_SIZE = 12;
     private static final int ICON_GUTTER = 16;
 
-    // palette shared with the profile banner language (UI-DESIGN section 11c)
-    private static final int WHITE = 0xFFFFFFFF;
-    private static final int GRAY = 0xFFAAAAAA;
-    private static final int GOLD = 0xFFFFAA00;
-    private static final int FRAME_EDGE = 0xFF2F2F2F;
-    private static final int PLATE_FACE = 0xFFC6C6C6;
-    private static final int PLATE_LIGHT = 0xFFFFFFFF;
-    private static final int PLATE_DARK = 0xFF555555;
-    private static final int HOVER = 0x33FFFFFF;
-    private static final int PANEL_FILL = 0xFF2B2B2B;
-    private static final int PANEL_EDGE = 0xFF171717;
-    private static final int PANEL_LIGHT = 0xFF3D3D3D;
-    private static final int PANEL_DARKC = 0xFF101010;
     // mirrors TilemanHealthHandler's bar palette so the mini bar reads as the real thing
     private static final int BAR_OUTLINE = 0xFFF5EBD2;
     private static final int BAR_BG = 0xFF282630;
@@ -136,13 +125,13 @@ public final class WizardScreen extends Screen {
         graphics.fillGradient(0, 0, width, height, 0xB0101010, 0xB0101010);
         int x = (width - W) / 2;
         int y = (height - H) / 2;
-        drawChassis(graphics, x, y, W, H);
-        renderTitleTab(graphics, x + W / 2, y);
+        SurfaceKit.drawChassis(graphics, x, y, W, H);
+        SurfaceKit.renderTitleTab(graphics, font, step.title, x + W / 2, y);
         int panelX = x + 10;
         int panelY = y + 16;
         int panelW = W - 20;
         int panelH = H - 48;
-        drawPanel(graphics, panelX, panelY, panelW, panelH);
+        SurfaceKit.drawPanel(graphics, panelX, panelY, panelW, panelH);
         if (step == Step.KEYS) {
             renderKeyRows(graphics, panelX, panelY, panelW);
         } else if (step == Step.PUNISHMENT) {
@@ -366,7 +355,7 @@ public final class WizardScreen extends Screen {
             String key = row[2];
             int bw = font.width(key) + 10;
             int bx = panelX + panelW - 10 - bw;
-            drawPlate(graphics, bx, y - 1, bw, 12, false);
+            SurfaceKit.drawPlate(graphics, bx, y - 1, bw, 12, false);
             graphics.text(
                 font,
                 Component.literal(key),
@@ -402,7 +391,7 @@ public final class WizardScreen extends Screen {
             boolean hasIcon = line.icon() != null;
             int textX = hasIcon ? x + ICON_GUTTER : x;
             if (hasIcon) {
-                blitIcon(graphics, line.icon(), x, ly, ICON_SIZE);
+                SurfaceKit.blitIcon(graphics, line.icon(), x, ly, ICON_SIZE);
             }
             for (String wrapped : wrap(
                 line.text(),
@@ -438,28 +427,6 @@ public final class WizardScreen extends Screen {
         return SkyblockTileman.id("textures/hud/" + name + ".png");
     }
 
-    // HUD textures are authored large; blitting downscales them like the banner does
-    private void blitIcon(
-        GuiGraphicsExtractor graphics,
-        Identifier icon,
-        int x,
-        int y,
-        int size
-    ) {
-        graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
-            icon,
-            x,
-            y,
-            0,
-            0,
-            size,
-            size,
-            size,
-            size
-        );
-    }
-
     // greedy word wrap measured in pixels, so a sentence of short letters
     // keeps its last words on the line instead of breaking at a char count
     private List<String> wrap(String text, int maxWidth) {
@@ -492,7 +459,14 @@ public final class WizardScreen extends Screen {
     ) {
         for (Hit hit : hits()) {
             boolean hover = contains(mouseX, mouseY, hit);
-            drawPlate(graphics, hit.x(), hit.y(), hit.w(), hit.h(), hover);
+            SurfaceKit.drawPlate(
+                graphics,
+                hit.x(),
+                hit.y(),
+                hit.w(),
+                hit.h(),
+                hover
+            );
             // the 5-arg text overload enables the engine shadow itself; adding
             // a manual second pass here doubled the dark fringe around glyphs
             graphics.text(
@@ -512,94 +486,6 @@ public final class WizardScreen extends Screen {
             (height - H) / 2 + H - 22,
             WHITE
         );
-    }
-
-    // raised tab above the chassis top edge, text is the step title
-    private void renderTitleTab(
-        GuiGraphicsExtractor graphics,
-        int cx,
-        int topPos
-    ) {
-        String title = step.title.toUpperCase(Locale.ROOT);
-        int w = font.width(title) + 16;
-        int x = cx - w / 2;
-        int y = topPos - 7;
-        graphics.fill(x, y, x + w, y + 14, PANEL_FILL);
-        graphics.fill(x, y, x + w, y + 1, PANEL_LIGHT);
-        graphics.fill(x, y + 13, x + w, y + 14, PANEL_DARKC);
-        graphics.fill(x, y, x + 1, y + 14, PANEL_LIGHT);
-        graphics.fill(x + w - 1, y, x + w, y + 14, PANEL_DARKC);
-        graphics.text(font, Component.literal(title), x + 8, y + 3, WHITE);
-    }
-
-    // light beveled chassis with chamfered corners so the window reads rounded
-    private void drawChassis(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h
-    ) {
-        fillRounded(graphics, x, y, w, h, FRAME_EDGE);
-        fillRounded(graphics, x + 1, y + 1, w - 2, h - 2, PLATE_FACE);
-        graphics.fill(x + 2, y + 1, x + w - 2, y + 2, PLATE_LIGHT);
-        graphics.fill(x + 1, y + 2, x + 2, y + h - 2, PLATE_LIGHT);
-        graphics.fill(x + 2, y + h - 2, x + w - 2, y + h - 1, PLATE_DARK);
-        graphics.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, PLATE_DARK);
-    }
-
-    // dark beveled panel with square corners; only the outer chassis rounds
-    private void drawPanel(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h
-    ) {
-        int x1 = x + w;
-        int y1 = y + h;
-        graphics.fill(x, y, x1, y1, PANEL_EDGE);
-        graphics.fill(x + 1, y + 1, x1 - 1, y1 - 1, PANEL_FILL);
-        graphics.fill(x + 1, y + 1, x1 - 1, y + 2, PANEL_LIGHT);
-        graphics.fill(x + 1, y + 1, x + 2, y1 - 1, PANEL_LIGHT);
-        graphics.fill(x + 1, y1 - 2, x1 - 1, y1 - 1, PANEL_DARKC);
-        graphics.fill(x1 - 2, y + 1, x1 - 1, y1 - 1, PANEL_DARKC);
-    }
-
-    // gray beveled button plate: light top-left, dark bottom-right, dark outline
-    private void drawPlate(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h,
-        boolean hover
-    ) {
-        graphics.fill(x, y, x + w, y + h, FRAME_EDGE);
-        graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, PLATE_FACE);
-        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, PLATE_LIGHT);
-        graphics.fill(x + 1, y + 1, x + 2, y + h - 1, PLATE_LIGHT);
-        graphics.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, PLATE_DARK);
-        graphics.fill(x + w - 2, y + 1, x + w - 1, y + h - 1, PLATE_DARK);
-        if (hover) {
-            graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, HOVER);
-        }
-    }
-
-    // rect whose four corners step in by one pixel per row, a cheap chamfer
-    private static void fillRounded(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h,
-        int color
-    ) {
-        graphics.fill(x + 2, y, x + w - 2, y + 1, color);
-        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, color);
-        graphics.fill(x, y + 2, x + w, y + h - 2, color);
-        graphics.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
-        graphics.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
     }
 
     private void playNav() {

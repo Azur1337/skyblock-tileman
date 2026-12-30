@@ -10,6 +10,7 @@ import com.azur.skyblocktileman.client.tileman.dungeon.DungeonFloor;
 import com.azur.skyblocktileman.client.tileman.milestone.MilestoneData;
 import com.azur.skyblocktileman.client.tileman.slayer.SlayerData;
 import com.azur.skyblocktileman.client.tileman.ui.Fmt;
+import com.azur.skyblocktileman.client.tileman.ui.SurfaceKit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -51,10 +52,7 @@ public final class ProfileBanner {
     private static final int GREEN = 0xFF55FF55;
     private static final int RED = 0xFFFF5555;
     private static final int GOLD = 0xFFFFAA00;
-    private static final int FRAME_EDGE = 0xFF2F2F2F;
     private static final int PLATE_FACE = 0xFFC6C6C6;
-    private static final int PLATE_LIGHT = 0xFFFFFFFF;
-    private static final int PLATE_DARK = 0xFF555555;
     private static final int HOVER = 0x33FFFFFF;
     private static final int PANEL_FILL = 0xFF2B2B2B;
     private static final int PANEL_EDGE = 0xFF171717;
@@ -312,8 +310,14 @@ public final class ProfileBanner {
             return;
         }
         int h = imageHeight;
-        drawChassis(graphics, x, topPos, W, h);
-        renderTitleTab(graphics, x + W / 2, topPos);
+        SurfaceKit.drawChassis(graphics, x, topPos, W, h);
+        SurfaceKit.renderTitleTab(
+            graphics,
+            Minecraft.getInstance().font,
+            page.label,
+            x + W / 2,
+            topPos
+        );
         renderIdentityPanel(graphics, x, topPos + IDENTITY_Y);
         int lowerY = topPos + BUTTONS_Y;
         int lowerH = h - BUTTONS_Y - 4;
@@ -363,7 +367,7 @@ public final class ProfileBanner {
         int y,
         int h
     ) {
-        drawPanel(graphics, x + 8, y, W - 16, h);
+        SurfaceKit.drawPanel(graphics, x + 8, y, W - 16, h);
         Font font = Minecraft.getInstance().font;
         int cx = x + W / 2;
         String[] lines = {
@@ -394,11 +398,11 @@ public final class ProfileBanner {
     ) {
         int x0 = x + 8;
         int w = W - 16;
-        drawPanel(graphics, x0, y, w, h);
+        SurfaceKit.drawPanel(graphics, x0, y, w, h);
 
         Font font = Minecraft.getInstance().font;
         int cx = x + W / 2;
-        blitIcon(graphics, hudId("unlocked"), cx - 12, y + 8, 24);
+        SurfaceKit.blitIcon(graphics, hudId("unlocked"), cx - 12, y + 8, 24);
 
         TilemanState state = TilemanState.getInstance();
         long createdAt = state.getProfileCreatedAtMs();
@@ -716,7 +720,7 @@ public final class ProfileBanner {
             mouseX,
             mouseY,
             (i, rowY, textY, hover) -> {
-                blitIcon(graphics, icons[i], x0 + 3, rowY + 2);
+                SurfaceKit.blitIcon(graphics, icons[i], x0 + 3, rowY + 2, 16);
                 graphics.text(
                     font,
                     Component.literal(labels[i]),
@@ -795,76 +799,6 @@ public final class ProfileBanner {
         };
     }
 
-    // raised tab above the chassis top edge, text is the current page label
-    private static void renderTitleTab(
-        GuiGraphicsExtractor graphics,
-        int cx,
-        int topPos
-    ) {
-        String title = page.label.toUpperCase(Locale.ROOT);
-        Font font = Minecraft.getInstance().font;
-        int w = font.width(title) + 16;
-        int x = cx - w / 2;
-        int y = topPos - 7;
-        graphics.fill(x, y, x + w, y + 14, PANEL_FILL);
-        graphics.fill(x, y, x + w, y + 1, PANEL_LIGHT);
-        graphics.fill(x, y + 13, x + w, y + 14, PANEL_DARKC);
-        graphics.fill(x, y, x + 1, y + 14, PANEL_LIGHT);
-        graphics.fill(x + w - 1, y, x + w, y + 14, PANEL_DARKC);
-        graphics.text(font, Component.literal(title), x + 8, y + 3, WHITE);
-    }
-
-    // light beveled chassis filling the whole column so nothing shows through;
-    // corners are chamfered two pixels so the window reads rounded
-    private static void drawChassis(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h
-    ) {
-        fillRounded(graphics, x, y, w, h, FRAME_EDGE);
-        fillRounded(graphics, x + 1, y + 1, w - 2, h - 2, PLATE_FACE);
-        graphics.fill(x + 2, y + 1, x + w - 2, y + 2, PLATE_LIGHT);
-        graphics.fill(x + 1, y + 2, x + 2, y + h - 2, PLATE_LIGHT);
-        graphics.fill(x + 2, y + h - 2, x + w - 2, y + h - 1, PLATE_DARK);
-        graphics.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, PLATE_DARK);
-    }
-
-    // dark beveled panel with square corners; only the outer chassis rounds
-    private static void drawPanel(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h
-    ) {
-        int x1 = x + w;
-        int y1 = y + h;
-        graphics.fill(x, y, x1, y1, PANEL_EDGE);
-        graphics.fill(x + 1, y + 1, x1 - 1, y1 - 1, PANEL_FILL);
-        graphics.fill(x + 1, y + 1, x1 - 1, y + 2, PANEL_LIGHT);
-        graphics.fill(x + 1, y + 1, x + 2, y1 - 1, PANEL_LIGHT);
-        graphics.fill(x + 1, y1 - 2, x1 - 1, y1 - 1, PANEL_DARKC);
-        graphics.fill(x1 - 2, y + 1, x1 - 1, y1 - 1, PANEL_DARKC);
-    }
-
-    // rect whose four corners step in by one pixel per row, a cheap chamfer
-    private static void fillRounded(
-        GuiGraphicsExtractor graphics,
-        int x,
-        int y,
-        int w,
-        int h,
-        int color
-    ) {
-        graphics.fill(x + 2, y, x + w - 2, y + 1, color);
-        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, color);
-        graphics.fill(x, y + 2, x + w, y + h - 2, color);
-        graphics.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, color);
-        graphics.fill(x + 2, y + h - 1, x + w - 2, y + h, color);
-    }
-
     // dark identity panel: portrait plaque and name
     private static void renderIdentityPanel(
         GuiGraphicsExtractor graphics,
@@ -872,7 +806,7 @@ public final class ProfileBanner {
         int py0
     ) {
         int px0 = x + (W - ProfileLayout.PANEL_W) / 2;
-        drawPanel(
+        SurfaceKit.drawPanel(
             graphics,
             px0,
             py0,
@@ -900,36 +834,6 @@ public final class ProfileBanner {
             nameX,
             py0 + 16,
             WHITE
-        );
-    }
-
-    private static void blitIcon(
-        GuiGraphicsExtractor graphics,
-        Identifier icon,
-        int x,
-        int y
-    ) {
-        blitIcon(graphics, icon, x, y, 16);
-    }
-
-    private static void blitIcon(
-        GuiGraphicsExtractor graphics,
-        Identifier icon,
-        int x,
-        int y,
-        int size
-    ) {
-        graphics.blit(
-            RenderPipelines.GUI_TEXTURED,
-            icon,
-            x,
-            y,
-            0,
-            0,
-            size,
-            size,
-            size,
-            size
         );
     }
 

@@ -60,3 +60,7 @@ youtuberinfo/
 crash-*.txt
 
 vendor/
+
+# runtime logs and stray API spec dumps
+logs/
+swagger.json

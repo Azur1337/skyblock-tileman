@@ -208,8 +208,8 @@ public final class SkillXpParser {
                         continue;
                     }
                 } else {
-                    Integer detectedLevel = NEEDED_TO_LEVEL.get(needed);
-                    if (detectedLevel == null) {
+                    int detectedLevel = levelForNeeded(needed);
+                    if (detectedLevel < 0) {
                         TilemanLog.debug(
                             DebugCategory.ACTION_BAR,
                             "Unknown XP requirement {} for {}, skipping",
@@ -218,8 +218,7 @@ public final class SkillXpParser {
                         );
                         continue;
                     }
-                    // needed is the next level cost; the player is one below it
-                    level = detectedLevel - 1;
+                    level = detectedLevel;
                     totalXp = CUMULATIVE_XP[level] + current;
                 }
 
@@ -309,6 +308,64 @@ public final class SkillXpParser {
         return skillXpCap(skill);
     }
 
+    // needed is the next level cost; the player is one below it.
+    // -1 when the requirement is not in the XP table.
+    public static int levelForNeeded(long needed) {
+        Integer detected = NEEDED_TO_LEVEL.get(needed);
+        return detected == null ? -1 : detected - 1;
+    }
+
+    // Outcome of the actionbar gain policy. Pure so the economy guards
+    // (baseline seeding, reasonableness bound, max-level cap) are testable
+    // without a game runtime.
+    public record XpGainDecision(Kind kind, long creditXp, long observedGain) {
+        public enum Kind {
+            NO_GAIN,
+            SEED_BASELINE,
+            UNREASONABLE,
+            AWARD,
+        }
+    }
+
+    public static XpGainDecision decideGain(
+        String skill,
+        long oldXp,
+        long totalXp,
+        long visibleGain,
+        long maxReasonableGain
+    ) {
+        if (totalXp <= oldXp) {
+            return new XpGainDecision(XpGainDecision.Kind.NO_GAIN, 0, 0);
+        }
+        long cap = skillXpCap(skill);
+        long observedGain = Math.min(totalXp, cap) - Math.min(oldXp, cap);
+        // first sight of a skill seeds the baseline and credits only the drop
+        if (oldXp == 0) {
+            return new XpGainDecision(
+                XpGainDecision.Kind.SEED_BASELINE,
+                visibleGain,
+                observedGain
+            );
+        }
+        if (observedGain > maxReasonableGain) {
+            return new XpGainDecision(
+                XpGainDecision.Kind.UNREASONABLE,
+                0,
+                observedGain
+            );
+        }
+        return new XpGainDecision(
+            XpGainDecision.Kind.AWARD,
+            observedGain,
+            observedGain
+        );
+    }
+
+    // off-tile XP is counted for the reconciler but never mints tokens
+    public static boolean withholdsFromTokens(boolean onUnlockedTile) {
+        return !onUnlockedTile;
+    }
+
     // XP beyond a skill's max level earns no tokens
     private static long cappedXp(String skill, long xp) {
         return Math.min(xp, skillXpCap(skill));
@@ -352,17 +409,21 @@ public final class SkillXpParser {
     // off-tile XP is counted for the reconciler but does not mint tokens
     private static void awardOrWithhold(String skill, long amount) {
         TilemanState state = TilemanState.getInstance();
-        if (TilemanPunishmentHandler.isPlayerOnUnlockedTile()) {
-            state.onXpGained(skill, amount);
+        if (
+            withholdsFromTokens(
+                TilemanPunishmentHandler.isPlayerOnUnlockedTile()
+            )
+        ) {
+            state.addOffTileXp(skill, amount);
+            TilemanLog.debug(
+                DebugCategory.TOKENS,
+                "Withheld {} off-tile {} XP from tokens",
+                amount,
+                skill
+            );
             return;
         }
-        state.addOffTileXp(skill, amount);
-        TilemanLog.debug(
-            DebugCategory.TOKENS,
-            "Withheld {} off-tile {} XP from tokens",
-            amount,
-            skill
-        );
+        state.onXpGained(skill, amount);
     }
 
     private static void processXpUpdate(
@@ -376,17 +437,22 @@ public final class SkillXpParser {
         TilemanState state = TilemanState.getInstance();
         long oldXp = state.getSkillXp(skill);
 
-        if (totalXp <= oldXp) {
+        XpGainDecision decision = decideGain(
+            skill,
+            oldXp,
+            totalXp,
+            visibleGain,
+            maxReasonableXpGain()
+        );
+
+        if (decision.kind() == XpGainDecision.Kind.NO_GAIN) {
             return;
         }
-
-        long awardableTotal = cappedXp(skill, totalXp);
-        long xpGained = awardableTotal - cappedXp(skill, oldXp);
 
         state.setSkillXp(skill, totalXp);
 
         // first sight of a skill: seed the baseline and credit only the visible drop, not totalXp
-        if (oldXp == 0) {
+        if (decision.kind() == XpGainDecision.Kind.SEED_BASELINE) {
             TilemanLog.debug(
                 DebugCategory.TOKENS,
                 "Initial {} XP baseline set to {} (level {}), crediting the visible drop only",
@@ -394,23 +460,23 @@ public final class SkillXpParser {
                 totalXp,
                 level
             );
-            processDirectXpGain(skill, visibleGain);
+            processDirectXpGain(skill, decision.creditXp());
             return;
         }
 
-        if (xpGained > maxReasonableXpGain()) {
+        if (decision.kind() == XpGainDecision.Kind.UNREASONABLE) {
             TilemanLog.debug(
                 DebugCategory.TOKENS,
                 "Unusually large XP gain for {} ({} -> {}, +{}), skipping token award",
                 skill,
                 oldXp,
                 totalXp,
-                xpGained
+                decision.observedGain()
             );
             return;
         }
 
-        awardOrWithhold(skill, xpGained);
+        awardOrWithhold(skill, decision.creditXp());
 
         TilemanLog.debug(
             DebugCategory.TOKENS,
@@ -418,14 +484,14 @@ public final class SkillXpParser {
             skill,
             oldXp,
             totalXp,
-            xpGained,
+            decision.creditXp(),
             level,
             current,
             needed,
             state.getTokens()
         );
 
-        MilestoneTracker.getInstance().onXpGained(skill, xpGained);
+        MilestoneTracker.getInstance().onXpGained(skill, decision.creditXp());
     }
 
     private static long parseXpNumber(String rawText) {

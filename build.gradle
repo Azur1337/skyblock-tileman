@@ -58,6 +58,13 @@ dependencies {
 	// Official Hypixel Mod API protocol library. compileOnly on purpose: it is never shaded
 	// or shipped; the optional hypixel-mod-api mod provides these classes at runtime.
 	compileOnly "net.hypixel:mod-api:1.0.2"
+
+	// Pure-logic tests only. Test configurations never feed shadowModImpl, so
+	// none of this lands in the shipped jar.
+	testImplementation platform("org.junit:junit-bom:5.11.4")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+	testImplementation "com.google.code.gson:gson:2.11.0"
 }
 
 shadowJar {
@@ -137,6 +144,13 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
+}
+
+tasks.withType(Test).configureEach {
+	useJUnitPlatform()
+	testLogging {
+		events 'passed', 'skipped', 'failed'
+	}
 }
 
 java {

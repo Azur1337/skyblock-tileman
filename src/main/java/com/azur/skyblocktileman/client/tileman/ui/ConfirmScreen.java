@@ -12,6 +12,8 @@ public final class ConfirmScreen extends TilemanChestScreen {
 
     private static final int LORE_LINE_WIDTH = 38;
 
+    private final String question;
+    private final String detail;
     private final Runnable onYes;
     private final Runnable onNo;
     private boolean answered;
@@ -23,6 +25,8 @@ public final class ConfirmScreen extends TilemanChestScreen {
         Runnable onNo
     ) {
         super(3, Component.literal(question));
+        this.question = question;
+        this.detail = detail;
         this.onYes = onYes;
         this.onNo = onNo;
 
@@ -43,6 +47,36 @@ public final class ConfirmScreen extends TilemanChestScreen {
         int noSlot = slot(1, 6);
         setItem(noSlot, Theme.no());
         onClick(noSlot, () -> answer(onNo, false));
+
+        int rulesSlot = slot(footerRow(), 8);
+        setItem(
+            rulesSlot,
+            TilemanItem.of(Items.WRITABLE_BOOK)
+                .name(Theme.NAME + "Rules")
+                .blank()
+                .desc("Read how the challenge works")
+                .action("Click to open")
+                .build()
+        );
+        onClick(rulesSlot, () -> {
+            // suspended for the rules window: an unanswered close must not count as a decline
+            answered = true;
+            playNav();
+            WizardScreen.open(this::reopen);
+        });
+    }
+
+    // re-asks the same question after the rules window closes
+    private void reopen() {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) {
+            return;
+        }
+        client.schedule(() ->
+            client.gui.setScreen(
+                new ConfirmScreen(question, detail, onYes, onNo)
+            )
+        );
     }
 
     private static List<String> wrap(String text, int width) {

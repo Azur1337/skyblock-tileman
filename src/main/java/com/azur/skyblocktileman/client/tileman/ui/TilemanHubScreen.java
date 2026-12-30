@@ -78,7 +78,7 @@ public class TilemanHubScreen extends TilemanChestScreen {
 
         addButton(
             slot(footerRow(), 5),
-            Items.OAK_SIGN,
+            Items.WRITABLE_BOOK,
             "Rules",
             "Read how the challenge works",
             () -> WizardScreen.open(TilemanHubScreen::open)

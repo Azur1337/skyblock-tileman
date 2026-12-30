@@ -16,10 +16,11 @@ public class PunishmentCategory {
     @ConfigEditorBoolean
     public boolean enabled = true;
 
+    // display name is "collapse bar"; the field keeps its historical health name
     @Expose
     @ConfigOption(
-        name = "Health Bar",
-        desc = "Peak-style health bar that drains while you stand on a locked tile; an empty bar warps you to the hub."
+        name = "Collapse Bar",
+        desc = "Peak-style collapse bar that drains while you stand on a locked tile; an empty bar warps you to the hub."
     )
     @ConfigEditorBoolean
     public boolean healthEnabled = true;
@@ -47,8 +48,8 @@ public class PunishmentCategory {
 
     @Expose
     @ConfigOption(
-        name = "Fake Effects",
-        desc = "Nausea and blindness as the health bar drops. The bar still drains without them."
+        name = "Effects",
+        desc = "Nausea and blindness as the collapse bar drops. The bar still drains without them."
     )
     @ConfigEditorBoolean
     public boolean fakeEffects = true;
@@ -56,7 +57,7 @@ public class PunishmentCategory {
     @Expose
     @ConfigOption(
         name = "Collapse Warp",
-        desc = "Send /warp hub when the health bar empties. Off just refills the bar."
+        desc = "Send /warp hub when the collapse bar empties. Off just refills the bar."
     )
     @ConfigEditorBoolean
     public boolean collapseWarp = true;
@@ -71,8 +72,8 @@ public class PunishmentCategory {
 
     @Expose
     @ConfigOption(
-        name = "Health Tuning",
-        desc = "Advanced drain, refill and effect thresholds for the health bar."
+        name = "Collapse Tuning",
+        desc = "Advanced drain, refill and effect thresholds for the collapse bar."
     )
     @Accordion
     public HealthTuning healthTuning = new HealthTuning();
@@ -106,7 +107,7 @@ public class PunishmentCategory {
         @Expose
         @ConfigOption(
             name = "Nausea Below",
-            desc = "Health percent under which fake nausea applies."
+            desc = "Health percent under which nausea applies."
         )
         @ConfigEditorSlider(minValue = 25, maxValue = 90, minStep = 1)
         public int nauseaBelowPercent = 66;
@@ -114,7 +115,7 @@ public class PunishmentCategory {
         @Expose
         @ConfigOption(
             name = "Blindness Below",
-            desc = "Health percent under which fake blindness applies."
+            desc = "Health percent under which blindness applies."
         )
         @ConfigEditorSlider(minValue = 10, maxValue = 50, minStep = 1)
         public int blindnessBelowPercent = 33;

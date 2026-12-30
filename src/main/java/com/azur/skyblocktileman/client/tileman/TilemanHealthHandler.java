@@ -13,7 +13,8 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 
-// Peak-style health bar: drains while off-tile, refills on-tile, warps to hub once it empties.
+// Peak-style collapse bar (health in code): drains while off-tile, refills
+// on-tile, warps to hub once it empties.
 public final class TilemanHealthHandler {
 
     private static final long ON_TILE_GRACE_MS = 1000;
@@ -235,7 +236,7 @@ public final class TilemanHealthHandler {
         client.player.removeEffect(MobEffects.BLINDNESS);
     }
 
-    // true when the health bar should be drawn; used by the stats HUD layout
+    // true when the collapse bar should be drawn; used by the stats HUD layout
     public static boolean isHealthBarVisible() {
         Minecraft client = Minecraft.getInstance();
         TilemanConfig config = TilemanConfig.getInstance();

@@ -20,10 +20,15 @@ import com.azur.skyblocktileman.client.tileman.TilemanShopTicker;
 import com.azur.skyblocktileman.client.tileman.TilemanState;
 import com.azur.skyblocktileman.client.tileman.dungeon.DungeonTooltipHandler;
 import com.azur.skyblocktileman.client.tileman.slayer.SlayerFeature;
+import com.azur.skyblocktileman.client.tileman.ui.WizardScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
 
 public class SkyblockTilemanClient implements ClientModInitializer {
+
+    private static boolean wizardOffered;
 
     @Override
     public void onInitializeClient() {
@@ -52,5 +57,23 @@ public class SkyblockTilemanClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
             TilemanState.getInstance().save()
         );
+        ClientTickEvents.END_CLIENT_TICK.register(
+            SkyblockTilemanClient::maybeShowFirstRunWizard
+        );
+    }
+
+    // once per install, once the player is in a live world with no screen open,
+    // so the wizard never fights the opt-in prompt for setScreen
+    private static void maybeShowFirstRunWizard(Minecraft client) {
+        if (
+            wizardOffered ||
+            !TilemanState.getInstance().isFirstLaunch() ||
+            client.player == null ||
+            client.gui.screen() != null
+        ) {
+            return;
+        }
+        wizardOffered = true;
+        WizardScreen.open(null);
     }
 }

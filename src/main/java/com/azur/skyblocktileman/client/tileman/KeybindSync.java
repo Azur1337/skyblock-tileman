@@ -134,7 +134,11 @@ public final class KeybindSync {
         return I18n.get(key.getName());
     }
 
-    private static String keyLabel(int code) {
+    // shared with the wizard so both surfaces name a binding the same way
+    public static String keyLabel(int code) {
+        if (code == InputConstants.UNKNOWN.getValue()) {
+            return "Unbound";
+        }
         return toKey(code).getDisplayName().getString();
     }
 

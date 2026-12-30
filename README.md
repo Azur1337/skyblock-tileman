@@ -4,7 +4,7 @@
 
 Fabric client mod for Hypixel Skyblock that enforces a Tileman challenge: you may only stand on blocks you have unlocked. Unlocks cost tokens, tokens are earned from Skill XP. Built for [Derailious](https://www.youtube.com/@Derailious)'s Tileman series, and generally usable by anyone playing the challenge.
 
-Everything is client side. The mod never sends gameplay packets; the only things it sends to the server are a `/locraw` for island detection, a `/warp hub` when the health bar collapses, and whatever you trigger yourself.
+Everything is client side. The mod never sends gameplay packets; the only things it sends to the server are a `/locraw` for island detection, a `/warp hub` when the collapse bar empties, and whatever you trigger yourself.
 
 ## Gameplay
 
@@ -12,7 +12,7 @@ Everything is client side. The mod never sends gameplay packets; the only things
 - Unlock mode (hold `B`) outlines the aimed tile; left click spends one token. Tiles must be adjacent to one you already own.
 - Every island grants one free starting block the first time you land on it.
 - Unlocked tiles are highlighted, and a compass points at the nearest one while you are standing where you should not be.
-- Standing on a locked tile counts a rule break: warning banner, thunder, and a health bar that drains until you are back on your tiles. An empty bar warps you to the hub.
+- Standing on a locked tile counts a rule break: warning banner, thunder, and a collapse bar that drains until you are back on your tiles. An empty bar warps you to the hub.
 - XP gained while off your tiles is tracked but never pays tokens, including retroactively through the API.
 - Dungeon instances are exempt: walk freely, no enforcement, XP still counts.
 - Shop (`/tileman shop`) sells upgrades and consumables for saved-up tokens. Milestones (`/tileman milestones`) pay tokens for progression, skills, slayer and clean-run challenges. Dungeon floors (`/tileman dungeons`) cost tokens to unlock and pay tokens per clear.

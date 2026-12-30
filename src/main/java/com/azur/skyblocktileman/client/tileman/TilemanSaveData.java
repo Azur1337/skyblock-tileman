@@ -12,6 +12,8 @@ public class TilemanSaveData {
     private long firstInstallMs = System.currentTimeMillis();
     // 0 means written before save versioning existed
     private int saveVersion = 0;
+    // 0 means the first-run wizard was never closed on this install
+    private long wizardSeenMs = 0;
 
     public Map<String, ProfileData> getProfiles() {
         return profiles;
@@ -35,6 +37,14 @@ public class TilemanSaveData {
 
     public void setSaveVersion(int saveVersion) {
         this.saveVersion = saveVersion;
+    }
+
+    public long getWizardSeenMs() {
+        return wizardSeenMs;
+    }
+
+    public void setWizardSeenMs(long wizardSeenMs) {
+        this.wizardSeenMs = wizardSeenMs;
     }
 
     public String getLastActiveProfileId() {

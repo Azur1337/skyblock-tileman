@@ -7,8 +7,12 @@ public final class Fmt {
 
     private Fmt() {}
 
-    public static String xp(long amount) {
+    public static String number(long amount) {
         return String.format(Locale.US, "%,d", amount);
+    }
+
+    public static String xp(long amount) {
+        return number(amount);
     }
 
     public static String tokens(int count) {

@@ -1,6 +1,7 @@
 package com.azur.skyblocktileman.client.tileman.ui;
 
 import com.azur.skyblocktileman.client.tileman.SessionSummary;
+import com.azur.skyblocktileman.client.tileman.TilemanState;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -11,9 +12,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
-// Session readout shown on Hypixel disconnect and via /tileman session. A fully
-// custom surface per UI-DESIGN section 11c, same language as the wizard: two
-// page tabs (Overview / Skills) over a dark stat panel, manual hit-testing.
+// Custom surface per UI-DESIGN 11c: page tabs over a dark stat panel, manual hit-testing.
 public final class SessionSummaryScreen extends Screen {
 
     private static final int W = 260;
@@ -23,20 +22,6 @@ public final class SessionSummaryScreen extends Screen {
     private static final int PANEL_Y = 42;
     private static final int PANEL_H = 172;
     private static final int ROW_H = 20;
-
-    private static final int GREEN = 0xFF55FF55;
-    private static final int RED = 0xFFFF5555;
-    private static final int ROW_FILL = 0xFF242424;
-    private static final int NAME_BLUE = 0xFF9BC5EC;
-
-    // display order for the five token skills
-    private static final String[] SKILLS = {
-        "Combat",
-        "Mining",
-        "Foraging",
-        "Farming",
-        "Fishing",
-    };
 
     private enum Page {
         OVERVIEW("Overview"),
@@ -51,14 +36,7 @@ public final class SessionSummaryScreen extends Screen {
 
     private record Row(String label, String value, int color) {}
 
-    private record Hit(
-        int x,
-        int y,
-        int w,
-        int h,
-        String label,
-        Runnable action
-    ) {}
+    private record Hit(int x, int y, int w, int h, Runnable action) {}
 
     private final SessionSummary summary;
     private Page page = Page.OVERVIEW;
@@ -141,15 +119,12 @@ public final class SessionSummaryScreen extends Screen {
         Page[] pages = Page.values();
         for (int i = 0; i < pages.length; i++) {
             Page p = pages[i];
-            hits.add(
-                new Hit(xs[i], ty, w, TAB_H, p.label, () -> selectPage(p))
-            );
+            hits.add(new Hit(xs[i], ty, w, TAB_H, () -> selectPage(p)));
         }
-        String closeLabel = "Close";
-        int cw = Math.max(48, font.width(closeLabel) + 16);
+        int cw = Math.max(48, font.width("Close") + 16);
         int cx = x + (W - cw) / 2;
         int cy = y + H - 26;
-        hits.add(new Hit(cx, cy, cw, 16, closeLabel, this::onClose));
+        hits.add(new Hit(cx, cy, cw, 16, this::onClose));
         return hits;
     }
 
@@ -247,14 +222,14 @@ public final class SessionSummaryScreen extends Screen {
         int bandW = W - 28;
         int rowY = panelY + 6;
         for (Row row : rows) {
-            drawRowBand(graphics, bandX, rowY, bandW);
+            SurfaceKit.drawRowBand(graphics, bandX, rowY, bandW, ROW_H, false);
             int textY = rowY + (ROW_H - font.lineHeight) / 2;
             graphics.text(
                 font,
                 Component.literal(row.label),
                 bandX + 6,
                 textY,
-                NAME_BLUE
+                SurfaceKit.NAME_BLUE
             );
             graphics.text(
                 font,
@@ -265,38 +240,6 @@ public final class SessionSummaryScreen extends Screen {
             );
             rowY += ROW_H;
         }
-    }
-
-    // flush dark stat band like the profile banner: fill, bottom divider,
-    // inset top/left highlight
-    private static void drawRowBand(
-        GuiGraphicsExtractor graphics,
-        int x0,
-        int rowY,
-        int w
-    ) {
-        graphics.fill(x0, rowY, x0 + w, rowY + ROW_H - 1, ROW_FILL);
-        graphics.fill(
-            x0,
-            rowY + ROW_H - 1,
-            x0 + w,
-            rowY + ROW_H,
-            SurfaceKit.PANEL_DARKC
-        );
-        graphics.fill(
-            x0 + 1,
-            rowY + 1,
-            x0 + w - 1,
-            rowY + 2,
-            SurfaceKit.PANEL_LIGHT
-        );
-        graphics.fill(
-            x0 + 1,
-            rowY + 1,
-            x0 + 2,
-            rowY + ROW_H - 1,
-            SurfaceKit.PANEL_LIGHT
-        );
     }
 
     private List<Row> rowsFor(Page page) {
@@ -312,54 +255,54 @@ public final class SessionSummaryScreen extends Screen {
             rows.add(
                 new Row(
                     "Tiles Unlocked",
-                    count(summary.tilesUnlocked()),
+                    Fmt.number(summary.tilesUnlocked()),
                     SurfaceKit.WHITE
                 )
             );
             rows.add(
                 new Row(
                     "Rules Broken",
-                    count(summary.ruleBreaks()),
-                    summary.ruleBreaks() > 0 ? RED : GREEN
+                    Fmt.number(summary.ruleBreaks()),
+                    summary.ruleBreaks() > 0 ? SurfaceKit.RED : SurfaceKit.GREEN
                 )
             );
             rows.add(
                 new Row(
                     "Tokens Earned",
-                    count(summary.tokensEarned()),
+                    Fmt.number(summary.tokensEarned()),
                     SurfaceKit.GOLD
                 )
             );
             rows.add(
                 new Row(
                     "Tokens Spent",
-                    count(summary.tokensSpent()),
+                    Fmt.number(summary.tokensSpent()),
                     SurfaceKit.GOLD
                 )
             );
             rows.add(
                 new Row(
                     "Lucky Procs",
-                    count(summary.luckyProcs()),
+                    Fmt.number(summary.luckyProcs()),
                     SurfaceKit.GOLD
                 )
             );
             rows.add(
                 new Row(
                     "Dungeon Completions",
-                    count(summary.dungeonCompletions()),
+                    Fmt.number(summary.dungeonCompletions()),
                     SurfaceKit.WHITE
                 )
             );
             rows.add(
                 new Row(
                     "Slayer Kills",
-                    count(summary.slayerKills()),
+                    Fmt.number(summary.slayerKills()),
                     SurfaceKit.WHITE
                 )
             );
         } else {
-            for (String skill : SKILLS) {
+            for (String skill : TilemanState.TOKEN_SKILLS) {
                 long xp = summary.skillXpGained().getOrDefault(skill, 0L);
                 rows.add(new Row(skill, Fmt.xp(xp) + " XP", SurfaceKit.WHITE));
             }
@@ -416,10 +359,6 @@ public final class SessionSummaryScreen extends Screen {
             return minutes + "m " + seconds + "s";
         }
         return seconds + "s";
-    }
-
-    private static String count(int value) {
-        return String.format(java.util.Locale.US, "%,d", value);
     }
 
     private void playNav() {

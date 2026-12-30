@@ -7,14 +7,14 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
-// Shared draw primitives for custom GUI surfaces (UI-DESIGN section 11c):
-// vanilla-gray chassis, dark inset panels, beveled plates. Was duplicated
-// between ProfileBanner and WizardScreen; both now call in here.
+// Shared draw primitives for custom GUI surfaces (UI-DESIGN section 11c).
 public final class SurfaceKit {
 
     public static final int WHITE = 0xFFFFFFFF;
     public static final int GRAY = 0xFFAAAAAA;
     public static final int GOLD = 0xFFFFAA00;
+    public static final int GREEN = 0xFF55FF55;
+    public static final int RED = 0xFFFF5555;
     public static final int FRAME_EDGE = 0xFF2F2F2F;
     public static final int PLATE_FACE = 0xFFC6C6C6;
     public static final int PLATE_LIGHT = 0xFFFFFFFF;
@@ -24,6 +24,8 @@ public final class SurfaceKit {
     public static final int PANEL_EDGE = 0xFF171717;
     public static final int PANEL_LIGHT = 0xFF3D3D3D;
     public static final int PANEL_DARKC = 0xFF101010;
+    public static final int ROW_FILL = 0xFF242424;
+    public static final int NAME_BLUE = 0xFF9BC5EC;
 
     private SurfaceKit() {}
 
@@ -79,6 +81,24 @@ public final class SurfaceKit {
         if (hover) {
             graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1, HOVER);
         }
+    }
+
+    // flush dark stat band: fill, bottom divider, inset top/left highlight
+    public static void drawRowBand(
+        GuiGraphicsExtractor graphics,
+        int x,
+        int y,
+        int w,
+        int h,
+        boolean hover
+    ) {
+        graphics.fill(x, y, x + w, y + h - 1, ROW_FILL);
+        graphics.fill(x, y + h - 1, x + w, y + h, PANEL_DARKC);
+        if (hover) {
+            graphics.fill(x + 2, y + 2, x + w - 1, y + h - 1, HOVER);
+        }
+        graphics.fill(x + 1, y + 1, x + w - 1, y + 2, PANEL_LIGHT);
+        graphics.fill(x + 1, y + 1, x + 2, y + h - 1, PANEL_LIGHT);
     }
 
     // rect whose four corners step in by one pixel per row, a cheap chamfer

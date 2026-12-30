@@ -9,19 +9,8 @@ import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 
-// Tracks one connection as a session: snapshots the profile counters at JOIN,
-// latches whether we were on Hypixel Skyblock, and diffs at DISCONNECT to build
-// the summary. All state is transient; nothing here is written to the save.
+// Tracks one connection as a session: JOIN snapshot vs DISCONNECT diff. State is transient.
 public final class SessionTracker {
-
-    // display order for the five token skills
-    private static final String[] SKILLS = {
-        "Combat",
-        "Mining",
-        "Foraging",
-        "Farming",
-        "Fishing",
-    };
 
     // let the client settle on the main menu before the summary takes over
     private static final int SUMMARY_DELAY_TICKS = 20;
@@ -63,6 +52,7 @@ public final class SessionTracker {
         tracker.wasOnHypixel = false;
         tracker.sessionStartMs = System.currentTimeMillis();
         tracker.snapshot = tracker.takeSnapshot();
+        // a fast reconnect cancels the pending popup
         tracker.pendingSummary = null;
         tracker.pendingTicks = 0;
     }
@@ -78,11 +68,14 @@ public final class SessionTracker {
             tracker.snapshot != null &&
             TilemanConfig.getInstance().isSessionSummaryEnabled()
         ) {
-            tracker.lastSummary = tracker.buildSummary(
+            SessionSummary summary = tracker.buildSummary(
                 System.currentTimeMillis()
             );
-            tracker.pendingSummary = tracker.lastSummary;
-            tracker.pendingTicks = SUMMARY_DELAY_TICKS;
+            if (summary != null) {
+                tracker.lastSummary = summary;
+                tracker.pendingSummary = summary;
+                tracker.pendingTicks = SUMMARY_DELAY_TICKS;
+            }
         }
     }
 
@@ -103,10 +96,11 @@ public final class SessionTracker {
     private Snapshot takeSnapshot() {
         TilemanState state = TilemanState.getInstance();
         Map<String, Long> skillXp = new HashMap<>();
-        for (String skill : SKILLS) {
+        for (String skill : TilemanState.TOKEN_SKILLS) {
             skillXp.put(skill, state.getSkillXp(skill));
         }
         return new Snapshot(
+            state.getActiveProfileId(),
             state.getTokensEarned(),
             state.getTokensSpent(),
             state.getRuleBreaks(),
@@ -118,47 +112,55 @@ public final class SessionTracker {
         );
     }
 
-    // diff of the snapshot against the live counters; null if no session ran
+    // delta of the JOIN snapshot against the live counters
     public SessionSummary buildSummary(long endTimeMs) {
-        Snapshot s = snapshot;
-        if (s == null) {
+        if (snapshot == null) {
             return null;
         }
-        TilemanState state = TilemanState.getInstance();
+        return diff(snapshot, takeSnapshot(), sessionStartMs, endTimeMs);
+    }
+
+    // pure counter diff; null when the profile changed mid-session
+    static SessionSummary diff(
+        Snapshot from,
+        Snapshot to,
+        long startMs,
+        long endMs
+    ) {
+        // an "unknown" baseline predates profile detection and stays best-effort
+        if (
+            !from.profileId.equals("unknown") &&
+            !from.profileId.equals(to.profileId)
+        ) {
+            return null;
+        }
         Map<String, Long> xpGained = new HashMap<>();
-        for (String skill : SKILLS) {
+        for (Map.Entry<String, Long> entry : to.skillXp.entrySet()) {
             long gained =
-                state.getSkillXp(skill) - s.skillXp.getOrDefault(skill, 0L);
-            xpGained.put(skill, Math.max(0, gained));
+                entry.getValue() -
+                from.skillXp.getOrDefault(entry.getKey(), 0L);
+            xpGained.put(entry.getKey(), Math.max(0, gained));
         }
         return new SessionSummary(
-            Math.max(0, endTimeMs - sessionStartMs),
-            Math.max(0, state.getTotalUnlockedBlocks() - s.totalUnlockedBlocks),
-            Math.max(0, state.getRuleBreaks() - s.ruleBreaks),
-            Math.max(0, state.getTokensEarned() - s.tokensEarned),
-            Math.max(0, state.getTokensSpent() - s.tokensSpent),
-            Math.max(
-                0,
-                state.getMilestones().getLuckyProcsThisSession() - s.luckyProcs
-            ),
-            Math.max(
-                0,
-                state.getDungeonData().getTotalCompletions() -
-                    s.dungeonCompletions
-            ),
-            Math.max(
-                0,
-                state.getSlayerData().getTotalCompletions() - s.slayerKills
-            ),
+            Math.max(0, endMs - startMs),
+            Math.max(0, to.totalUnlockedBlocks - from.totalUnlockedBlocks),
+            Math.max(0, to.ruleBreaks - from.ruleBreaks),
+            Math.max(0, to.tokensEarned - from.tokensEarned),
+            Math.max(0, to.tokensSpent - from.tokensSpent),
+            Math.max(0, to.luckyProcs - from.luckyProcs),
+            Math.max(0, to.dungeonCompletions - from.dungeonCompletions),
+            Math.max(0, to.slayerKills - from.slayerKills),
             xpGained
         );
     }
 
-    // what /tileman session shows: live progress mid Hypixel session, else the
-    // last completed one, else a live build from the current snapshot
+    // manual view: live progress mid session, else the last completed one
     public SessionSummary summaryForManualView() {
         if (connected && wasOnHypixel) {
-            return buildSummary(System.currentTimeMillis());
+            SessionSummary live = buildSummary(System.currentTimeMillis());
+            if (live != null) {
+                return live;
+            }
         }
         if (lastSummary != null) {
             return lastSummary;
@@ -166,7 +168,8 @@ public final class SessionTracker {
         return buildSummary(System.currentTimeMillis());
     }
 
-    private record Snapshot(
+    record Snapshot(
+        String profileId,
         int tokensEarned,
         int tokensSpent,
         int ruleBreaks,

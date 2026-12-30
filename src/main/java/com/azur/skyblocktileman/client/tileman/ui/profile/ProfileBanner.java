@@ -49,17 +49,12 @@ public final class ProfileBanner {
     private static final int GAP = 2;
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GRAY = 0xFFAAAAAA;
-    private static final int GREEN = 0xFF55FF55;
-    private static final int RED = 0xFFFF5555;
     private static final int GOLD = 0xFFFFAA00;
     private static final int PLATE_FACE = 0xFFC6C6C6;
     private static final int HOVER = 0x33FFFFFF;
     private static final int PANEL_FILL = 0xFF2B2B2B;
     private static final int PANEL_EDGE = 0xFF171717;
-    private static final int PANEL_LIGHT = 0xFF3D3D3D;
     private static final int PANEL_DARKC = 0xFF101010;
-    private static final int ROW_FILL = 0xFF242424;
-    private static final int NAME_BLUE = 0xFF9BC5EC;
     // StatRow.frac sentinel: rows without a progress bar
     private static final double NO_BAR = -1;
 
@@ -511,7 +506,7 @@ public final class ProfileBanner {
                     Component.literal(skill),
                     x0 + 4,
                     textY,
-                    NAME_BLUE
+                    SurfaceKit.NAME_BLUE
                 );
                 long xp = state.getSkillXp(skill);
                 int lvl = SkillXpParser.getLevelForXp(xp);
@@ -607,29 +602,6 @@ public final class ProfileBanner {
         );
     }
 
-    // flush dark band with a one-pixel divider and an inset top/left highlight
-    private static void drawRowBand(
-        GuiGraphicsExtractor graphics,
-        int x0,
-        int rowY,
-        int w,
-        boolean hover
-    ) {
-        graphics.fill(x0, rowY, x0 + w, rowY + ROW_H - 1, ROW_FILL);
-        graphics.fill(x0, rowY + ROW_H - 1, x0 + w, rowY + ROW_H, PANEL_DARKC);
-        if (hover) {
-            graphics.fill(
-                x0 + 2,
-                rowY + 2,
-                x0 + w - 1,
-                rowY + ROW_H - 1,
-                HOVER
-            );
-        }
-        graphics.fill(x0 + 1, rowY + 1, x0 + w - 1, rowY + 2, PANEL_LIGHT);
-        graphics.fill(x0 + 1, rowY + 1, x0 + 2, rowY + ROW_H - 1, PANEL_LIGHT);
-    }
-
     // one row of a sheet list; band and centering math are shared, the
     // painter draws the row content
     @FunctionalInterface
@@ -667,7 +639,7 @@ public final class ProfileBanner {
                 mouseX < x0 + w &&
                 mouseY >= rowY &&
                 mouseY < rowY + ROW_H - 1;
-            drawRowBand(graphics, x0, rowY, w, hover);
+            SurfaceKit.drawRowBand(graphics, x0, rowY, w, ROW_H, hover);
             painter.paint(i, rowY, rowY + (ROW_H - font.lineHeight) / 2, hover);
         }
         graphics.disableScissor();
@@ -706,7 +678,7 @@ public final class ProfileBanner {
             count(state.getTokens()),
             count(state.getRuleBreaks()),
         };
-        int[] colors = { NAME_BLUE, WHITE, GOLD, RED };
+        int[] colors = { SurfaceKit.NAME_BLUE, WHITE, GOLD, SurfaceKit.RED };
         Font font = Minecraft.getInstance().font;
         int x0 = x + 10;
         int w = W - 24;
@@ -726,7 +698,7 @@ public final class ProfileBanner {
                     Component.literal(labels[i]),
                     x0 + 22,
                     textY,
-                    NAME_BLUE
+                    SurfaceKit.NAME_BLUE
                 );
                 int valueX = x0 + w - 6 - font.width(values[i]);
                 graphics.text(
@@ -1000,7 +972,7 @@ public final class ProfileBanner {
             new StatRow(
                 "Flawless slayer streak",
                 count(slayers.getBestFlawlessStreak()),
-                GREEN,
+                SurfaceKit.GREEN,
                 NO_BAR,
                 0
             )
@@ -1015,7 +987,7 @@ public final class ProfileBanner {
             new StatRow(
                 "Milestones completed",
                 count(milestones.getCompletedMilestoneCount()),
-                GREEN,
+                SurfaceKit.GREEN,
                 NO_BAR,
                 0
             )
@@ -1042,7 +1014,7 @@ public final class ProfileBanner {
             new StatRow(
                 "Flawless T4+ slayers",
                 count(state.getSlayerData().getTotalFlawlessT4Plus()),
-                GREEN,
+                SurfaceKit.GREEN,
                 NO_BAR,
                 0
             )
@@ -1079,7 +1051,7 @@ public final class ProfileBanner {
                     Component.literal(row.label),
                     x0 + 4,
                     textY,
-                    NAME_BLUE
+                    SurfaceKit.NAME_BLUE
                 );
                 if (row.frac != NO_BAR) {
                     // one continuous bar like the skills, with thin dividers
@@ -1155,6 +1127,6 @@ public final class ProfileBanner {
     }
 
     private static String count(long value) {
-        return String.format(Locale.US, "%,d", value);
+        return Fmt.number(value);
     }
 }

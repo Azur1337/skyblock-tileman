@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 // InventoryScreen.extractRenderState because that override replaces the whole
 // chain: AbstractContainerScreen.extractRenderState is never reached here, so
 // hooks on the base method would silently never run. The banner shift is a
-// layer on top of vanilla's current leftPos; an external move (recipe book
-// toggle, resize) is detected by comparing against the last written value.
+// layer on top of vanilla's current leftPos; an external move (today only the
+// recipe book toggle) is detected by comparing against the last written value.
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenBannerMixin {
 
@@ -53,7 +53,7 @@ public abstract class InventoryScreenBannerMixin {
             (ContainerScreenLayoutAccessor) (Object) this;
         int current = layout.getLeftPos();
         if (!tileman$layoutSeen || current != tileman$lastWritten) {
-            // vanilla moved leftPos itself (recipe book toggle, resize): adopt it
+            // external move detected (e.g. recipe book toggle): adopt it
             tileman$vanillaLeftPos = current;
             tileman$layoutSeen = true;
         }

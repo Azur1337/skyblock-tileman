@@ -76,6 +76,14 @@ public class TilemanHubScreen extends TilemanChestScreen {
             () -> DungeonProgressScreen.open(TilemanHubScreen::open)
         );
 
+        addButton(
+            slot(footerRow(), 5),
+            Items.OAK_SIGN,
+            "Rules",
+            "Read how the challenge works",
+            () -> WizardScreen.open(TilemanHubScreen::open)
+        );
+
         int settings = slot(footerRow(), 8);
         setItem(settings, Theme.settings());
         onClick(settings, () -> {

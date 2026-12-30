@@ -140,6 +140,9 @@ public final class TilemanState {
     private String activeProfileId = "unknown";
     private String activeIsland = "unknown";
 
+    // true only when this session started without a save file; drives the first-run wizard
+    private boolean firstLaunch;
+
     private final UnlockIndex unlockIndex = new UnlockIndex();
 
     public static int bandCount() {
@@ -184,6 +187,7 @@ public final class TilemanState {
                 // stamp now so a fresh save is never written as a legacy v0 file
                 data.setSaveVersion(SaveMigrations.CURRENT_SAVE_VERSION);
                 save();
+                firstLaunch = true;
                 LOGGER.info("Created new Tileman data file at {}", SAVE_FILE);
             }
         } catch (IOException | JsonSyntaxException e) {
@@ -387,6 +391,16 @@ public final class TilemanState {
 
     public long getFirstInstallMs() {
         return data.getFirstInstallMs();
+    }
+
+    public boolean isFirstLaunch() {
+        return firstLaunch;
+    }
+
+    // stamped when the wizard closes, so one install only ever auto-shows it once
+    public void markWizardSeen() {
+        data.setWizardSeenMs(System.currentTimeMillis());
+        save();
     }
 
     // a profile that already has Tileman history (grandfathered saves, or a played run)

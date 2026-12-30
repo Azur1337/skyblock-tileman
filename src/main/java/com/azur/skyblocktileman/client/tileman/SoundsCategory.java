@@ -49,7 +49,7 @@ public class SoundsCategory {
     @Expose
     @ConfigOption(
         name = "Collapse Snap",
-        desc = "Sound when the health bar collapses."
+        desc = "Sound when the collapse bar empties."
     )
     @ConfigEditorBoolean
     public boolean collapseSnap = true;

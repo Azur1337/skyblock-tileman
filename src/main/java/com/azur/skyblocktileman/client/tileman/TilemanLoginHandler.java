@@ -234,19 +234,6 @@ public final class TilemanLoginHandler {
         );
     }
 
-    public static boolean isCurrentProfileNew() {
-        HypixelApiClient.ProfilesResult result = lastProfilesResult;
-        if (result == null || !result.success()) {
-            return false;
-        }
-        TilemanState state = TilemanState.getInstance();
-        if (!result.profileId().equals(state.getActiveProfileId())) {
-            return false;
-        }
-        long createdAtMs = result.createdAtMs();
-        return canOptInAt(createdAtMs, state.getFirstInstallMs());
-    }
-
     // called from the baseline fetch and from /locraw Skyblock detection; either may arrive second
     public static void maybeHandleOptIn() {
         if (!TilemanIslandHandler.isInSkyblock()) {
@@ -309,26 +296,93 @@ public final class TilemanLoginHandler {
         // only burn the once-per-connection flag when the prompt really shows, not when
         // a missing creation date postpones the decision
         promptedProfileId = result.profileId();
+        openOptInPrompt(result);
+    }
+
+    // /tileman optin re-asks instead of toggling; eligibility mirrors the auto path
+    public static void requestOptInPrompt() {
+        if (!TilemanIslandHandler.isInSkyblock()) {
+            TilemanChat.warn(
+                "The opt-in question needs a live Skyblock session."
+            );
+            return;
+        }
+        HypixelApiClient.ProfilesResult result = lastProfilesResult;
+        if (result == null || !result.success()) {
+            TilemanChat.warn(
+                "No profile data from the API yet; join a world and retry."
+            );
+            return;
+        }
+        TilemanState state = TilemanState.getInstance();
+        if (!result.profileId().equals(state.getActiveProfileId())) {
+            TilemanChat.warn(
+                "The active profile has no API data yet; retry shortly."
+            );
+            return;
+        }
+        if (Minecraft.getInstance().gui.screen() instanceof ConfirmScreen) {
+            TilemanChat.warn("Answer or close the open question first.");
+            return;
+        }
+        long createdAtMs = result.createdAtMs();
+        if (createdAtMs <= 0) {
+            TilemanChat.warn(
+                "The API did not report a creation date for this profile."
+            );
+            return;
+        }
+        if (createdAtMs < state.getFirstInstallMs()) {
+            TilemanChat.warn(
+                "Tileman mode is not available on profiles created before the mod was installed."
+            );
+            return;
+        }
+        if (
+            !canOptInAt(createdAtMs, state.getFirstInstallMs()) &&
+            !state.hasProgress()
+        ) {
+            TilemanChat.warn("The opt-in window for this profile has closed.");
+            return;
+        }
+        promptedProfileId = result.profileId();
+        openOptInPrompt(result);
+    }
+
+    private static void openOptInPrompt(
+        HypixelApiClient.ProfilesResult result
+    ) {
+        TilemanState state = TilemanState.getInstance();
+        String detail =
+            state.getTilemanMode() == null
+                ? "New profile detected. You may only stand on blocks you unlock with tokens, earned from XP from now on."
+                : "You can change the Tileman answer for this profile here.";
         ConfirmScreen.open(
             "Enable Tileman mode?",
-            "New profile detected. You may only stand on blocks you unlock with tokens, earned from XP from now on.",
+            detail,
             () -> {
+                boolean alreadyOn = Boolean.TRUE.equals(state.getTilemanMode());
                 // XP banked before opting in counts as off-tile XP: never minted
-                HypixelApiClient.ProfilesResult snap = lastProfilesResult;
-                if (snap != null && snap.skillXp() != null) {
-                    for (Map.Entry<String, Long> entry : snap
-                        .skillXp()
-                        .entrySet()) {
-                        state.setSkillXp(entry.getKey(), entry.getValue());
-                        state.addOffTileXp(entry.getKey(), entry.getValue());
+                if (!alreadyOn) {
+                    HypixelApiClient.ProfilesResult snap = lastProfilesResult;
+                    if (snap != null && snap.skillXp() != null) {
+                        for (Map.Entry<String, Long> entry : snap
+                            .skillXp()
+                            .entrySet()) {
+                            state.setSkillXp(entry.getKey(), entry.getValue());
+                            state.addOffTileXp(
+                                entry.getKey(),
+                                entry.getValue()
+                            );
+                        }
+                    } else {
+                        // without the snapshot the reconciler would award all API
+                        // XP retroactively; make that failure visible
+                        TilemanLog.debug(
+                            DebugCategory.PROFILE,
+                            "Opt-in confirmed without a profiles snapshot; pre-challenge XP cannot be excluded."
+                        );
                     }
-                } else {
-                    // without the snapshot the reconciler would award all API
-                    // XP retroactively; make that failure visible
-                    TilemanLog.debug(
-                        DebugCategory.PROFILE,
-                        "Opt-in confirmed without a profiles snapshot; pre-challenge XP cannot be excluded."
-                    );
                 }
                 state.setTilemanMode(true);
                 TilemanChat.info(
@@ -342,7 +396,7 @@ public final class TilemanLoginHandler {
                 TilemanChat.warn(
                     "Tileman mode declined for profile " +
                         result.cuteName() +
-                        ". Use /tileman optin on to change your mind."
+                        ". Use /tileman optin to change your mind."
                 );
             }
         );

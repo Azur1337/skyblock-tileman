@@ -80,19 +80,12 @@ public final class TilemanCommands {
                                 )
                         )
                         .then(
-                            ClientCommands.literal("optin")
-                                .then(
-                                    ClientCommands.literal("on").executes(
-                                        context ->
-                                            setOptIn(context.getSource(), true)
-                                    )
-                                )
-                                .then(
-                                    ClientCommands.literal("off").executes(
-                                        context ->
-                                            setOptIn(context.getSource(), false)
-                                    )
-                                )
+                            ClientCommands.literal("optin").executes(
+                                context -> {
+                                    TilemanLoginHandler.requestOptInPrompt();
+                                    return 1;
+                                }
+                            )
                         )
                         .then(
                             ClientCommands.literal("overlay")
@@ -319,33 +312,6 @@ public final class TilemanCommands {
                 "[Tileman] Restored " +
                     file.getFileName() +
                     ". The replaced save was backed up first."
-            ).withStyle(ChatFormatting.GOLD)
-        );
-        return 1;
-    }
-
-    private static int setOptIn(
-        FabricClientCommandSource source,
-        boolean optIn
-    ) {
-        TilemanState state = TilemanState.getInstance();
-        if (
-            optIn &&
-            !state.hasProgress() &&
-            !TilemanLoginHandler.isCurrentProfileNew()
-        ) {
-            source.sendError(
-                Component.literal(
-                    "[Tileman] Tileman mode can only be enabled on profiles created after the mod was installed."
-                )
-            );
-            return 0;
-        }
-        state.setTilemanMode(optIn);
-        source.sendFeedback(
-            Component.literal(
-                "[Tileman] Tileman mode for this profile: " +
-                    (optIn ? "ON" : "OFF")
             ).withStyle(ChatFormatting.GOLD)
         );
         return 1;

@@ -218,7 +218,8 @@ public final class SkillXpParser {
                         );
                         continue;
                     }
-                    level = detectedLevel;
+                    // needed is the next level cost; the player is one below it
+                    level = detectedLevel - 1;
                     totalXp = CUMULATIVE_XP[level] + current;
                 }
 

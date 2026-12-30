@@ -44,11 +44,18 @@ public final class XpReconciler {
         for (Map.Entry<String, Long> entry : result.skillXp().entrySet()) {
             String skill = entry.getKey();
             long apiXp = entry.getValue();
-            long stored = state.getSkillXp(skill);
-
-            if (apiXp > stored) {
-                state.setSkillXp(skill, apiXp);
+            // anchor both ways; upward-only strands inflated totals forever
+            long floor = state.getAwardedXp(skill);
+            if (apiXp < floor) {
+                TilemanLog.debug(
+                    DebugCategory.TOKENS,
+                    "API {} XP {} below awarded {}; flooring anchor at awarded",
+                    skill,
+                    apiXp,
+                    floor
+                );
             }
+            state.setSkillXp(skill, Math.max(apiXp, floor));
 
             if (!SkillXpParser.isTokenSkill(skill)) {
                 continue;

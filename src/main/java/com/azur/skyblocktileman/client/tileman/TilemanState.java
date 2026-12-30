@@ -394,8 +394,7 @@ public final class TilemanState {
         return data.getOrCreateProfile(activeProfileId);
     }
 
-    // bidirectional on purpose: the API total is truth, so anchoring a
-    // corrected or inflated stored value must move either way
+    // bidirectional on purpose: the API total is truth, inflated or corrected
     public void setSkillXp(String skill, long xp) {
         ProfileData profile = activeProfile();
         long oldXp = profile.getSkillXp(skill);

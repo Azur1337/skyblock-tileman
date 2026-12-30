@@ -181,6 +181,8 @@ public final class TilemanState {
                 SaveBackups.onLoaded();
             } else {
                 data = new TilemanSaveData();
+                // stamp now so a fresh save is never written as a legacy v0 file
+                data.setSaveVersion(SaveMigrations.CURRENT_SAVE_VERSION);
                 save();
                 LOGGER.info("Created new Tileman data file at {}", SAVE_FILE);
             }

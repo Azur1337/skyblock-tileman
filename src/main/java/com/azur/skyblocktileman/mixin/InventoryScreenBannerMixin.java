@@ -12,14 +12,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 // Right-side profile banner on the inventory screen. Hooks live on
 // InventoryScreen.extractRenderState because that override replaces the whole
 // chain: AbstractContainerScreen.extractRenderState is never reached here, so
-// hooks on the base method would silently never run. The inventory shift is
-// reconciled at render time so toggling or the recipe book closing never
-// desyncs leftPos.
+// hooks on the base method would silently never run. The banner shift is a
+// layer on top of vanilla's current leftPos; an external move (today only the
+// recipe book toggle) is detected by comparing against the last written value.
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenBannerMixin {
 
     @Unique
-    private int tileman$bannerApplied;
+    private int tileman$vanillaLeftPos;
+
+    @Unique
+    private int tileman$lastWritten;
+
+    @Unique
+    private boolean tileman$layoutSeen;
 
     @Inject(method = "init", at = @At("HEAD"))
     private void tileman$bannerInit(CallbackInfo ci) {
@@ -45,12 +51,19 @@ public abstract class InventoryScreenBannerMixin {
         }
         ContainerScreenLayoutAccessor layout =
             (ContainerScreenLayoutAccessor) (Object) this;
-        int desired = ProfileBanner.isOpen() ? -ProfileBanner.W : 0;
-        int delta = desired - tileman$bannerApplied;
-        if (delta != 0) {
-            layout.setLeftPos(layout.getLeftPos() + delta);
-            tileman$bannerApplied = desired;
+        int current = layout.getLeftPos();
+        if (!tileman$layoutSeen || current != tileman$lastWritten) {
+            // external move detected (e.g. recipe book toggle): adopt it
+            tileman$vanillaLeftPos = current;
+            tileman$layoutSeen = true;
         }
+        int desired =
+            tileman$vanillaLeftPos +
+            (ProfileBanner.isOpen() ? -ProfileBanner.W : 0);
+        if (current != desired) {
+            layout.setLeftPos(desired);
+        }
+        tileman$lastWritten = desired;
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))

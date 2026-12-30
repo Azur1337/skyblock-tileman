@@ -420,7 +420,7 @@ public final class ProfileBanner {
         } else {
             lineA = "This profile never joined";
             lineB = "the Tileman challenge yet.";
-            hint = "/tileman optin on";
+            hint = "/tileman optin";
         }
         graphics.text(
             font,

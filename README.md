@@ -20,7 +20,7 @@ Everything is client side. The mod never sends gameplay packets; the only things
 
 ## Setup
 
-None. Install the mod, play Skyblock on a profile created after installing it, and answer the opt-in prompt. Profiles that existed before installation are declined automatically; `/tileman optin on|off` overrides where the challenge rules allow.
+None. Install the mod, play Skyblock on a profile created after installing it, and answer the opt-in prompt. Profiles that existed before installation are declined automatically; `/tileman optin` re-asks the opt-in question where the challenge rules allow.
 
 The mod ships with a Hypixel app API key for the Skill XP baseline and dungeon completion sync. If the shared key is rate limited, those two features pause quietly; token earning from the action bar keeps working.
 
@@ -39,21 +39,21 @@ Grab `skyblocktileman-<version>-shadow.jar` from [Releases](../../releases) and 
 
 ## Commands
 
-| Command                                     | What it does                         |
-| ------------------------------------------- | ------------------------------------ |
-| `/tileman`                                  | Opens the hub menu                   |
-| `/tileman shop` / `milestones` / `dungeons` | Jump straight to a menu              |
-| `/tileman unlock <floor>`                   | Unlock a dungeon floor, e.g. `M7`    |
-| `/tileman config`                           | Settings                             |
-| `/tileman enable [on \| off]`               | Master toggle                        |
-| `/tileman optin [on \| off]`                | Tileman mode for the current profile |
-| `/tileman overlay [on \| off]`              | Unlocked tile highlight              |
-| `/tileman debug [on \| off]`                | Mirror debug logs into chat          |
-| `/tileman balance status`                   | Show active balance overrides        |
-| `/tileman balance reload`                   | Re-read `balance.json`               |
-| `/tileman balance dump`                     | Write all balance keys to the file   |
-| `/tileman backups`                          | List save backups                    |
-| `/tileman restore <n or name>`              | Roll progress back to a backup       |
+| Command                                     | What it does                                              |
+| ------------------------------------------- | --------------------------------------------------------- |
+| `/tileman`                                  | Opens the hub menu                                        |
+| `/tileman shop` / `milestones` / `dungeons` | Jump straight to a menu                                   |
+| `/tileman unlock <floor>`                   | Unlock a dungeon floor, e.g. `M7`                         |
+| `/tileman config`                           | Settings                                                  |
+| `/tileman enable [on \| off]`               | Master toggle                                             |
+| `/tileman optin`                            | Re-open the Tileman mode question for the current profile |
+| `/tileman overlay [on \| off]`              | Unlocked tile highlight                                   |
+| `/tileman debug [on \| off]`                | Mirror debug logs into chat                               |
+| `/tileman balance status`                   | Show active balance overrides                             |
+| `/tileman balance reload`                   | Re-read `balance.json`                                    |
+| `/tileman balance dump`                     | Write all balance keys to the file                        |
+| `/tileman backups`                          | List save backups                                         |
+| `/tileman restore <n or name>`              | Roll progress back to a backup                            |
 
 ## Keybinds
 

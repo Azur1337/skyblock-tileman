@@ -19,6 +19,24 @@ public final class XpReconciler {
         return instance;
     }
 
+    // anchor the stored total to the API total in both directions, but never
+    // below what already entered the token system
+    public static long anchoredXp(long apiXp, long awardedXp) {
+        return Math.max(apiXp, awardedXp);
+    }
+
+    // grantable ceiling: API total (capped at the skill max) minus counted
+    // off-tile XP, measured against what was already awarded.
+    // <= 0 means nothing to grant.
+    public static long missedXp(
+        long apiXp,
+        long skillCap,
+        long offTileXp,
+        long awardedXp
+    ) {
+        return Math.min(apiXp, skillCap) - offTileXp - awardedXp;
+    }
+
     // client thread only; called from the dungeon result path, which already matched the profile
     public void reconcile(HypixelApiClient.ProfilesResult result) {
         if (result == null || !result.success() || result.skillXp() == null) {
@@ -55,7 +73,7 @@ public final class XpReconciler {
                     floor
                 );
             }
-            state.setSkillXp(skill, Math.max(apiXp, floor));
+            state.setSkillXp(skill, anchoredXp(apiXp, floor));
 
             if (!SkillXpParser.isTokenSkill(skill)) {
                 continue;
@@ -64,9 +82,12 @@ public final class XpReconciler {
             // the API total includes off-tile grinding, which must never mint tokens:
             // the grantable ceiling is the API total minus counted off-tile XP, and
             // awardedXp is everything that already entered the token system
-            long cap = SkillXpParser.maxXPFor(skill);
-            long grantable = Math.min(apiXp, cap) - state.getOffTileXp(skill);
-            long missed = grantable - state.getAwardedXp(skill);
+            long missed = missedXp(
+                apiXp,
+                SkillXpParser.maxXPFor(skill),
+                state.getOffTileXp(skill),
+                floor
+            );
             if (missed <= 0) {
                 continue;
             }

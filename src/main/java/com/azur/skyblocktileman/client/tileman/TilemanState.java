@@ -48,20 +48,6 @@ public final class TilemanState {
 
     private static TilemanState instance;
 
-    // token cost per skill-level band (level / 10), sqrt-scaled; balance.json can override
-    private static final int[] TOKEN_BAND_COSTS = {
-        100, // levels 0-10
-        800, // levels 10-20
-        3100, // levels 20-30
-        4800, // levels 30-40
-        6200, // levels 40-50
-        8500, // levels 50-60
-    };
-
-    // token cost never drops below this, even with Efficient Scaling or a bad balance.json
-    private static final int MIN_TOKEN_COST = 50;
-    private static final int LEVELS_PER_BAND = 10;
-
     private static final String[] TOKEN_SKILLS = {
         "Combat",
         "Mining",
@@ -143,14 +129,14 @@ public final class TilemanState {
     private final UnlockIndex unlockIndex = new UnlockIndex();
 
     public static int bandCount() {
-        return TOKEN_BAND_COSTS.length;
+        return TokenEconomy.bandCount();
     }
 
     public static int tokenBandCost(int band) {
         return Balance.getInt(
             "token.band." + band,
-            TOKEN_BAND_COSTS[band],
-            MIN_TOKEN_COST
+            TokenEconomy.baseBandCost(band),
+            TokenEconomy.MIN_TOKEN_COST
         );
     }
 
@@ -579,18 +565,17 @@ public final class TilemanState {
 
         int bonus = activeProfile().getShop().getEfficientScalingBonus();
         if (bonus > 0) {
-            cost = Math.max(MIN_TOKEN_COST, cost - (cost * bonus) / 100);
+            cost = Math.max(
+                TokenEconomy.MIN_TOKEN_COST,
+                cost - (cost * bonus) / 100
+            );
         }
 
         return cost;
     }
 
     private int getSkillTokenCostInternal(String skill) {
-        int band = Math.min(
-            getSkillLevel(skill) / LEVELS_PER_BAND,
-            TOKEN_BAND_COSTS.length - 1
-        );
-        return tokenBandCost(band);
+        return tokenBandCost(TokenEconomy.bandForLevel(getSkillLevel(skill)));
     }
 
     public String getClosestTokenSkill() {

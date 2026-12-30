@@ -195,6 +195,11 @@ public final class TilemanCommands {
                                 )
                             )
                         )
+                        .then(
+                            ClientCommands.literal("export").executes(context ->
+                                exportSave(context.getSource())
+                            )
+                        )
                 )
         );
     }
@@ -480,5 +485,22 @@ public final class TilemanCommands {
         }
 
         return success ? 1 : 0;
+    }
+
+    private static int exportSave(FabricClientCommandSource source) {
+        try {
+            Path file = TilemanState.getInstance().exportSave();
+            source.sendFeedback(
+                Component.literal(
+                    "[Tileman] Exported save to " + file.toAbsolutePath()
+                ).withStyle(ChatFormatting.GOLD)
+            );
+            return 1;
+        } catch (IOException e) {
+            source.sendError(
+                Component.literal("[Tileman] Export failed: " + e.getMessage())
+            );
+            return 0;
+        }
     }
 }

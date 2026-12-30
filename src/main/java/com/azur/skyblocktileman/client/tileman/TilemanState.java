@@ -181,6 +181,8 @@ public final class TilemanState {
                 SaveBackups.onLoaded();
             } else {
                 data = new TilemanSaveData();
+                // stamp now so a fresh save is never written as a legacy v0 file
+                data.setSaveVersion(SaveMigrations.CURRENT_SAVE_VERSION);
                 save();
                 LOGGER.info("Created new Tileman data file at {}", SAVE_FILE);
             }
@@ -195,6 +197,7 @@ public final class TilemanState {
 
         activeProfileId = data.getLastActiveProfileId();
         activeIsland = data.getLastActiveIsland();
+        migrateSaveVersion();
         migrateOptIn();
         migrateAwardedXp();
         rebuildUnlockIndex();
@@ -215,6 +218,7 @@ public final class TilemanState {
             data = restored;
             activeProfileId = data.getLastActiveProfileId();
             activeIsland = data.getLastActiveIsland();
+            migrateSaveVersion();
             migrateOptIn();
             migrateAwardedXp();
             rebuildUnlockIndex();
@@ -223,6 +227,21 @@ public final class TilemanState {
             return null;
         } catch (IOException | JsonSyntaxException e) {
             return "Restore failed: " + e;
+        }
+    }
+
+    // a save newer than this mod loads as-is; saving may drop unknown fields
+    private void migrateSaveVersion() {
+        if (data.getSaveVersion() > SaveMigrations.CURRENT_SAVE_VERSION) {
+            LOGGER.warn(
+                "Tileman save version {} is newer than supported {}; loading anyway.",
+                data.getSaveVersion(),
+                SaveMigrations.CURRENT_SAVE_VERSION
+            );
+            return;
+        }
+        if (SaveMigrations.migrate(data)) {
+            save();
         }
     }
 
@@ -303,6 +322,15 @@ public final class TilemanState {
         } catch (IOException e) {
             LOGGER.error("Failed to save Tileman data.", e);
         }
+    }
+
+    // read-only snapshot for sharing; never touches the live save
+    public Path exportSave() throws IOException {
+        Path dir = SAVE_DIR.resolve("exports");
+        Files.createDirectories(dir);
+        Path out = dir.resolve("tileman_export.json");
+        Files.writeString(out, GSON.toJson(data));
+        return out;
     }
 
     public void setActiveProfile(String profileId) {

@@ -2,6 +2,7 @@ package com.azur.skyblocktileman.client;
 
 import com.azur.skyblocktileman.client.tileman.KeybindSync;
 import com.azur.skyblocktileman.client.tileman.MilestonePopup;
+import com.azur.skyblocktileman.client.tileman.SessionTracker;
 import com.azur.skyblocktileman.client.tileman.TilemanActionBarListener;
 import com.azur.skyblocktileman.client.tileman.TilemanCommands;
 import com.azur.skyblocktileman.client.tileman.TilemanCompassRenderer;
@@ -53,6 +54,7 @@ public class SkyblockTilemanClient implements ClientModInitializer {
         TilemanCompassRenderer.register();
         DungeonTooltipHandler.register();
         SlayerFeature.register();
+        SessionTracker.register();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client ->
             TilemanState.getInstance().save()
